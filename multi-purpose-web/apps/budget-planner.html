@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#6d597a;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Budget Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Budget Planner</h1><div class="sub">Split your take-home pay into needs, wants and savings (50/30/20) · by SSXDE_Dler</div></div>
+<div class="cols"><div class="card"><label>Monthly take-home pay (RM)<input id="inc" type="number" inputmode="decimal"></label>
+ <label style="margin-top:10px">Split<select id="rule"><option value="50,30,20">50 / 30 / 20 (classic)</option><option value="60,20,20">60 / 20 / 20 (higher costs)</option><option value="70,20,10">70 / 20 / 10 (tight month)</option><option value="40,30,30">40 / 30 / 30 (saver)</option></select></label>
+ <h2 style="margin-top:16px">What you actually spend (optional)</h2><div class="g"><label>Needs (RM)<input id="aN" type="number" inputmode="decimal"></label><label>Wants (RM)<input id="aW" type="number" inputmode="decimal"></label><label>Savings & debt (RM)<input id="aS" type="number" inputmode="decimal"></label></div></div>
+<div class="card"><div id="out"></div></div></div>
+<style>.bk{border-left:8px solid var(--c);padding:10px 14px;margin-bottom:12px;background:var(--field);border-radius:0 10px 10px 0}.bk b{font:800 30px Archivo,system-ui}.bk .t{height:10px;background:var(--card);border-radius:5px;overflow:hidden;margin-top:8px}.bk .t i{display:block;height:100%;background:var(--c)}</style>
+<script>
+{
+const ids=['inc','rule','aN','aW','aS'];const S=LS.get('budget',{inc:4000,rule:'50,30,20',aN:'',aW:'',aS:''});ids.forEach(k=>$('#'+k).value=S[k]);
+const B=[['Needs','#457b9d','Rent or loan, food, bills, transport, insurance','aN'],['Wants','#e76f51','Eating out, shopping, hobbies, holidays','aW'],['Savings & debt','#2a9d8f','Emergency fund, investments, extra loan payments','aS']];
+function calc(){ids.forEach(k=>S[k]=$('#'+k).value);LS.set('budget',S);const inc=num(S.inc),p=S.rule.split(',').map(Number);
+ $('#out').innerHTML=B.map(([n,c,d,k],i)=>{const plan=inc*p[i]/100,act=num(S[k]),has=S[k]!=='';const over=i<2?act>plan:act<plan;
+  return`<div class=bk style="--c:${c}"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>${rm(plan,0)}</b> <span class=mut>${p[i]}%</span></span><strong>${n}</strong></div><div class=mut>${d}</div>
+  ${has?`<div class=t><i style="width:${Math.min(100,plan?act/plan*100:0)}%"></i></div><div class="${over?'dn':'up'}" style="font-weight:700;margin-top:4px">Actual ${rm(act,0)} · ${i<2?(over?`${rm(act-plan,0)} over`:`${rm(plan-act,0)} under`):(over?`${rm(plan-act,0)} short of target`:'On target ✓')}</div>`:''}</div>`}).join('')+
+  (inc?`<p class=mut>Per week: needs ${rm(inc*p[0]/100*12/52,0)}, wants ${rm(inc*p[1]/100*12/52,0)}, savings ${rm(inc*p[2]/100*12/52,0)}. An emergency fund of 3 to 6 months of needs (${rm(inc*p[0]/100*3,0)} to ${rm(inc*p[0]/100*6,0)}) is a common first goal.</p>`:'')}
+document.addEventListener('input',calc);calc();
+}
+</script>
+
+</div></body></html>

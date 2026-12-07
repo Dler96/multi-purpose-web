@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm and personal, a note on the fridge
+   IDEA: a tear-off wall calendar: the next important day's page on top
+   PICTURE: a big calendar page with the days-to-go number and whose day it is
+   COLOUR and TYPE: white page, calendar red header, ink black; DM Serif Display numbers + DM Sans
+   LAYOUT: the calendar page first, then the list of upcoming days, then the add form */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3f1,#151313);--page:light-dark(#fff,#1f1c1c);--ink:light-dark(#1d1a1a,#f1ecea);--mut:light-dark(#6e6463,#a99d9b);--red:#d7263d;--line:light-dark(#ebe4e2,#332d2d);--field:light-dark(#f7f4f3,#191616)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+input,select,button,textarea{font:16px "DM Sans",system-ui,sans-serif}
+input,select,textarea{color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;width:100%}
+button{font-weight:700;border:0;background:var(--red);color:#fff;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.wrap{max-width:1000px;margin:auto;padding:20px max(5vw,16px) 40px}.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>try{const P=window.parent&&window.parent!==window?window.parent.document.documentElement:null;if(P){const sync=()=>{const t=P.dataset.theme;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};sync();new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['data-theme']})}}catch(e){}</script></head><body>
+<style>
+header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{margin:0;font:400 clamp(34px,5vw,46px)/1.05 "DM Serif Display",Georgia,serif}
+.hero{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(18px,4vw,44px);align-items:center;margin-top:18px}
+@media(max-width:680px){.hero{grid-template-columns:minmax(0,1fr)}}
+.cal{background:var(--page);border-radius:12px;box-shadow:0 2px 0 var(--line),0 18px 40px rgba(0,0,0,.12);overflow:hidden;text-align:center;position:relative}
+.cal .top{background:var(--red);color:#fff;padding:14px 10px 10px;font-weight:700;letter-spacing:.02em}
+.cal .rings{position:absolute;top:-6px;left:0;right:0;display:flex;justify-content:space-around;padding:0 50px}.cal .rings i{width:12px;height:22px;border-radius:6px;background:var(--ink);opacity:.8}
+.cal .num{font:400 clamp(96px,20vw,150px)/1 "DM Serif Display",Georgia,serif;padding:14px 0 0}
+.cal .unit{font-weight:700;font-size:18px}.cal .who{padding:6px 16px 20px;font-size:20px;overflow-wrap:anywhere}
+.hero .side h2{font:400 clamp(26px,4vw,34px)/1.15 "DM Serif Display",Georgia,serif;margin:0 0 6px}
+.sample{background:var(--red);color:#fff;padding:8px 12px;border-radius:8px;margin-top:14px;font-weight:600}
+</style>
+<div class="wrap">
+<header><h1>Dates</h1><span class="mut">Birthdays, anniversaries and days that matter · by SSXDE_Dler</span></header>
+<div id="sampleNote" class="sample" hidden>Sample dates shown. Add your own below and these disappear.</div>
+<section class="hero" aria-live="polite"><div class="cal"><div class="rings"><i></i><i></i></div><div class="top" id="cTop"></div><div class="num" id="cNum"></div><div class="unit" id="cUnit"></div><div class="who" id="cWho"></div></div>
+ <div class="side"><h2 id="sTitle"></h2><p id="sText" class="mut" style="font-size:16px"></p><div id="sNote"></div></div></section>
+<div class="mut" id="status" style="margin-top:10px"></div>
+
+<style>
+h3{font:400 26px/1.2 "DM Serif Display",Georgia,serif;margin:30px 0 8px}
+.ev{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.ev .d{background:var(--page);border-radius:8px;text-align:center;border:1px solid var(--line);overflow:hidden}
+.ev .d b{display:block;background:var(--red);color:#fff;font-size:12px;padding:2px 0}.ev .d span{font:400 28px/1.3 "DM Serif Display",Georgia,serif}
+.ev .t b{font-size:17px}.ev .t div{overflow-wrap:anywhere}
+.ev .left{text-align:right;white-space:nowrap}.ev .left strong{display:block;font:400 26px/1 "DM Serif Display",Georgia,serif}
+.ev.today .left strong{color:var(--red)}
+.ev .acts{grid-column:2/-1;display:flex;gap:6px}.ev .acts button{min-height:34px;padding:4px 10px;font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{background:var(--field);color:var(--ink);border:1px solid var(--line)}.tabs button.on{background:var(--ink);color:var(--page)}
+form.add{background:var(--page);border-radius:12px;padding:16px;border:1px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+form.add label{font-size:13px;color:var(--mut)}form.add .w{grid-column:1/-1}
+.ck{display:flex;gap:8px;align-items:center;color:var(--ink)!important;font-size:15px!important}.ck input{width:22px;min-height:22px}
+@media(max-width:520px){form.add{grid-template-columns:minmax(0,1fr)}}
+</style>
+<h3>Coming up</h3><div class="tabs" id="filt"><button data-f="all">All</button><button data-f="birthday">Birthdays</button><button data-f="anniv">Anniversaries</button><button data-f="once">One-time</button><button data-f="since">Counting up</button></div>
+<div id="list"></div>
+<h3 id="formT">Add a date</h3>
+<form class="add" id="add"><label class="w">What is it?<input id="aName" required maxlength="60" placeholder="Wife's birthday"></label>
+ <label>Type<select id="aKind"><option value="birthday">Birthday (every year)</option><option value="anniv">Anniversary (every year)</option><option value="yearly">Other yearly day</option><option value="once">One-time event</option><option value="since">Count days since</option></select></label>
+ <label>Date<input id="aDate" type="date" required></label>
+ <label class="ck w"><input type="checkbox" id="aNoYear"> I don't know the year (no age shown)</label>
+ <label class="w">Note: gift ideas, plans (optional)<textarea id="aNote" rows="2"></textarea></label>
+ <div class="w" style="display:flex;gap:8px;flex-wrap:wrap"><button>Save</button><button type="button" class="ghost" id="aCancel" hidden>Cancel</button><button type="button" class="ghost" id="ics">Add all to my calendar (.ics)</button></div></form>
+<p class="mut" id="icsMsg"></p>
+</div>
+<script>
+{
+const CLD=()=>{try{return window.claude||window.parent.claude}catch(e){return window.claude}};
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const T0=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const yearly=k=>k==='birthday'||k==='anniv'||k==='yearly';
+function nextOcc(e){const d=pd(e.date),t=T0();if(!yearly(e.kind))return d;
+ const mk=y=>{const x=new Date(y,d.getMonth(),d.getDate());if(x.getMonth()!==d.getMonth())x.setDate(0);return x};let n=mk(t.getFullYear());if(n<t)n=mk(t.getFullYear()+1);return n}
+function info(e){const t=T0(),d=pd(e.date);
+ if(e.kind==='since'){const days=Math.round((t-d)/864e5);let y=t.getFullYear()-d.getFullYear(),m=t.getMonth()-d.getMonth();if(t.getDate()<d.getDate())m--;if(m<0){y--;m+=12}
+  return{days:-days,next:d,label:days>=0?`${days.toLocaleString()} days`:`starts in ${-days} days`,extra:days>=0?(y?`${y} yr ${m} mo`:`${m} months`):'',sort:1e6+days}}
+ const n=nextOcc(e),days=Math.round((n-t)/864e5),yrs=n.getFullYear()-d.getFullYear();
+ let extra='';if(!e.noYear&&yrs>0){if(e.kind==='birthday')extra=`turns ${yrs}`;else if(e.kind==='anniv')extra=`${ord(yrs)} anniversary`;else if(e.kind==='yearly')extra=`${ord(yrs)} time`}
+ return{days,next:n,label:days===0?'Today':days===1?'Tomorrow':days<0?`${-days} days ago`:`${days} days`,extra,sort:days<0?5e5-days:days}}
+// -------- storage
+let db=null,user=null,S=null,saveT,chain=Promise.resolve();const KEY='dates';const status=t=>$('status').textContent=t;
+function sample(){const t=T0(),f=(dd,y)=>{const x=new Date(t);x.setDate(x.getDate()+dd);x.setFullYear(x.getFullYear()-y);return ymd(x)};
+ return{events:[{id:'s1',name:"Wife's birthday",kind:'birthday',date:f(12,31),note:'Book dinner, flowers'},{id:'s2',name:'Wedding anniversary',kind:'anniv',date:f(47,6),note:''},
+  {id:'s3',name:"Mum's birthday",kind:'birthday',date:f(103,58),note:''},{id:'s4',name:'Car road tax renewal',kind:'yearly',date:f(160,3),noYear:true,note:''},
+  {id:'s5',name:'Started new job',kind:'since',date:f(0,2),note:''}],sample:true}}
+async function load(){try{const c=CLD()&&await CLD().use('db'),u=CLD()&&await CLD().use('user');if(c&&u){user=await u.id();if(user)db=c}}catch(e){}
+ if(db){const tm=setTimeout(()=>status('Still loading your dates…'),10000);try{const s=await db.doc(`data/users/${user}/${KEY}`).get();clearTimeout(tm);if(s.exists)S=structuredClone(s.data());status('Saved to your Claude account · private to you')}catch(e){clearTimeout(tm);db=null}}
+ if(!db){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}status('Saved in this browser only')}
+ if(!S||!Array.isArray(S.events)||!S.events.length)S=sample();render()}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const snap=JSON.parse(JSON.stringify(S));chain=chain.then(async()=>{try{if(db)await db.doc(`data/users/${user}/${KEY}`).set(snap);else localStorage.setItem(KEY,JSON.stringify(snap))}catch(e){status('Could not save just now. Try again in a moment.')}})},400)}
+// -------- render
+let filt='all',editing=null;
+function render(){$('sampleNote').hidden=!S.sample;const all=S.events.map(e=>({e,i:info(e)})).sort((a,b)=>a.i.sort-b.i.sort);
+ const up=all.filter(o=>o.e.kind!=='since'&&o.i.days>=0)[0]||all[0];
+ if(up){const{e,i}=up,n=i.next;$('cTop').textContent=`${MON[n.getMonth()]} ${n.getFullYear()}`;
+  $('cNum').textContent=e.kind==='since'?Math.abs(Math.round((T0()-pd(e.date))/864e5)):i.days===0?n.getDate():i.days;
+  $('cUnit').textContent=e.kind==='since'?'days since':i.days===0?'TODAY':i.days===1?'day to go':'days to go';$('cWho').textContent=e.name;
+  $('sTitle').textContent=i.days===0?`It's today! ${e.name}`:`${e.name}${i.extra?' · '+i.extra:''}`;
+  $('sText').textContent=`${n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}`+(i.days>1&&i.days<=7?'. Less than a week to plan!':i.days>7&&i.days<=21?'. A good time to plan a gift.':'');
+  $('sNote').innerHTML=e.note?`<p><b>Note:</b> ${esc(e.note)}</p>`:''}
+ document.querySelectorAll('#filt button').forEach(b=>b.classList.toggle('on',b.dataset.f===filt));
+ const shown=all.filter(o=>filt==='all'||o.e.kind===filt||(filt==='anniv'&&o.e.kind==='yearly'));
+ $('list').innerHTML=shown.map(({e,i})=>`<div class="ev ${i.days===0&&e.kind!=='since'?'today':''}" data-id="${esc(e.id)}"><div class=d><b>${MON[i.next.getMonth()]}</b><span>${i.next.getDate()}</span></div>
+  <div class=t><b>${esc(e.name)}</b><div class=mut>${esc(i.extra||({birthday:'Birthday',anniv:'Anniversary',yearly:'Every year',once:'One-time',since:'Counting up'}[e.kind]))}${e.note?' · '+esc(e.note):''}</div></div>
+  <div class=left><strong>${esc(i.label)}</strong></div>${S.sample?'':`<div class=acts><button class=ghost data-edit>Edit</button><button class=ghost data-del>Delete</button></div>`}</div>`).join('')||'<p class=mut>Nothing here yet.</p>'}
+$('filt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;render()}};
+$('add').onsubmit=e=>{e.preventDefault();if(S.sample)S={events:[],sample:false};
+ const v={name:$('aName').value.trim(),kind:$('aKind').value,date:$('aDate').value,noYear:$('aNoYear').checked,note:$('aNote').value.trim()};if(!v.name||!v.date)return;
+ if(editing){Object.assign(S.events.find(x=>x.id===editing)||{},v)}else S.events.push({id:Math.random().toString(36).slice(2,9),...v});
+ resetForm();save();render();status('Saved')};
+function resetForm(){editing=null;$('add').reset();$('formT').textContent='Add a date';$('aCancel').hidden=true}
+$('aCancel').onclick=resetForm;
+$('list').onclick=e=>{const row=e.target.closest('[data-id]');if(!row)return;const ev=S.events.find(x=>x.id===row.dataset.id);if(!ev)return;
+ if(e.target.closest('[data-del]')){const b=e.target.closest('[data-del]');if(b.dataset.sure){S.events=S.events.filter(x=>x!==ev);save();render()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}}
+ if(e.target.closest('[data-edit]')){editing=ev.id;$('aName').value=ev.name;$('aKind').value=ev.kind;$('aDate').value=ev.date;$('aNoYear').checked=!!ev.noYear;$('aNote').value=ev.note||'';
+  $('formT').textContent='Edit date';$('aCancel').hidden=false;$('add').scrollIntoView({behavior:'smooth'})}};
+// -------- calendar export
+function ics(){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SSXDE_Dler//Dates//EN','CALSCALE:GREGORIAN'],stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const tx=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+ S.events.filter(e=>e.kind!=='since').forEach(e=>{const d=yearly(e.kind)?nextOcc(e):pd(e.date),n=new Date(d);n.setDate(n.getDate()+1);
+  L.push('BEGIN:VEVENT',`UID:${e.id}@dates.ssxde`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ymd(d).replace(/-/g,'')}`,`DTEND;VALUE=DATE:${ymd(n).replace(/-/g,'')}`,`SUMMARY:${tx(e.name)}`);
+  if(yearly(e.kind))L.push('RRULE:FREQ=YEARLY');if(e.note)L.push(`DESCRIPTION:${tx(e.note)}`);
+  L.push('BEGIN:VALARM','TRIGGER:-P3D','ACTION:DISPLAY',`DESCRIPTION:${tx(e.name)} in 3 days`,'END:VALARM','END:VEVENT')});
+ L.push('END:VCALENDAR');return L.join('\r\n')}
+$('ics').onclick=async()=>{const data=ics();try{const d=CLD()&&await CLD().use('downloads');if(d){await d.save({filename:'my-dates.ics',data});$('icsMsg').textContent='Open the file to add the dates to your phone calendar, with a reminder 3 days before.';return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(data);$('icsMsg').textContent='Downloads are blocked here, so the calendar text was copied instead.'}catch(e){$('icsMsg').textContent='Export is not available in this view.'}};
+window.__dates={info,ics};
+load();
+}
+</script>
+</body></html>

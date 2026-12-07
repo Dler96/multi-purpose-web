@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#2b9348;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attendance Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Attendance Tracker</h1><div class="sub">Classes attended per subject, and how many you can still miss · by SSXDE_Dler</div></div>
+<div id="kitStatus"></div>
+<div class="card"><div class="g" style="align-items:end"><label>Minimum attendance required (%)<input id="min" type="number" inputmode="numeric" min="1" max="99"></label>
+ <form id="f" class="row" style="margin:0"><input id="su" placeholder="Add a subject" maxlength="40" style="flex:1"><button class="pri">Add</button></form></div>
+ <p class="mut">Many universities and schools require 80%: check your own rule.</p></div>
+<div id="list"></div>
+<style>.sub{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}.sub .h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.sub .pc{font:800 32px Archivo,system-ui;font-variant-numeric:tabular-nums}.sub .bar{height:10px;background:var(--field);border-radius:5px;overflow:hidden;margin:8px 0;position:relative}.sub .bar i{display:block;height:100%}
+.sub .bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}.sub .row button{min-height:48px}</style>
+<script>
+{
+let S,save;
+function render(){$('#min').value=S.min;const m=S.min/100;
+ $('#list').innerHTML=S.s.map(s=>{const t=s.p+s.a,pc=t?s.p/t*100:100,ok=pc>=S.min;
+  const canMiss=Math.max(0,Math.floor(s.p/m-t)),need=ok?0:Math.ceil((m*t-s.p)/(1-m));
+  return`<div class=sub data-id="${s.id}"><div class=h><b style="font-size:18px">${esc(s.n)}</b><span class="pc ${ok?'up':'dn'}">${t?pc.toFixed(0)+'%':'—'}</span></div>
+  <div class=bar><i style="width:${pc}%;background:${ok?'var(--up)':'var(--dn)'}"></i><b style="left:${S.min}%"></b></div>
+  <div class=mut>${s.p} present · ${s.a} absent · ${t} classes · ${t?(ok?(canMiss?`you can miss ${canMiss} more and stay at ${S.min}%`:`don't miss the next class`):`attend the next ${need} in a row to get back to ${S.min}%`):'tap Present or Absent after each class'}</div>
+  <div class=row><button class=pri data-a=p>✓ Present</button><button data-a=a>✗ Absent</button><button data-a=u>Undo</button><button data-a=x>Delete</button></div></div>`}).join('')||'<p class=mut>Add your subjects to start.</p>'}
+function commit(){save(S);render()}
+$('#f').onsubmit=e=>{e.preventDefault();const n=$('#su').value.trim();if(!n)return;S.s.push({id:uid(),n,p:0,a:0,log:[]});$('#su').value='';commit()};
+$('#list').onclick=e=>{const b=e.target.closest('[data-a]'),r=e.target.closest('[data-id]');if(!b||!r)return;const s=S.s.find(x=>x.id===r.dataset.id),a=b.dataset.a;
+ if(a==='p'||a==='a'){s[a]++;s.log.push(a);if(s.log.length>200)s.log.shift()}if(a==='u'){const l=s.log.pop();if(l)s[l]=Math.max(0,s[l]-1)}
+ if(a==='x'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';return}S.s=S.s.filter(x=>x!==s)}commit()};
+$('#min').onchange=()=>{S.min=Math.min(99,Math.max(1,num($("#min").value)||80));commit()};
+(async()=>{const c=await cloud('attendance',null);save=c.save;S=c.data||{min:80,s:[]};render()})();
+}
+</script>
+
+</div></body></html>

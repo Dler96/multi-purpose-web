@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#4361ee;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Class Timetable</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Class Timetable</h1><div class="sub">Your weekly classes, with what&#x27;s on now and next · by SSXDE_Dler</div></div>
+<div id="kitStatus"></div>
+<div class="card res" id="nowc"><div class="mut" id="nowL"></div><div class="big" id="nowS" style="font-size:clamp(28px,7vw,44px)"></div><div class="mut" id="nowD"></div></div>
+<div class="seg" id="days"></div>
+<div class="card"><div class="list" id="list"></div></div>
+<div class="card"><h2 id="fT">Add a class</h2><form id="f" class="g" style="align-items:end"><label>Subject<input id="su" required maxlength="50" placeholder="Mathematics"></label><label>Day<select id="dy"></select></label>
+ <label>Start<input id="st" type="time" required value="08:00"></label><label>End<input id="en" type="time" required value="10:00"></label><label>Room<input id="rm" maxlength="30" placeholder="BK 2.14"></label><label>Lecturer / teacher<input id="lc" maxlength="40"></label>
+ <label>Colour<input id="co" type="color" value="#4361ee"></label><button class="pri">Save class</button><button type="button" id="cancel" hidden>Cancel</button></form></div>
+<style>.cls{border-left:6px solid var(--c);padding-left:10px!important}.cls .tm{font-weight:800;font-variant-numeric:tabular-nums;min-width:6.5em}.cls.now{background:color-mix(in srgb,var(--c) 14%,transparent)}</style>
+<script>
+{
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],FULL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];let S,save,edit=null;
+const todayIdx=()=>(new Date().getDay()+6)%7;let day=todayIdx();
+$('#dy').innerHTML=FULL.map((d,i)=>`<option value="${i}">${d}</option>`).join('');$('#days').innerHTML=DAYS.map((d,i)=>`<button data-d="${i}">${d}</button>`).join('');
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+function render(){$$('#days button').forEach(b=>b.classList.toggle('on',+b.dataset.d===day));const now=new Date(),nm=now.getHours()*60+now.getMinutes(),td=todayIdx();
+ const list=S.c.filter(c=>c.d===day).sort((a,b)=>a.s<b.s?-1:1);
+ $('#list').innerHTML=list.map(c=>{const isNow=day===td&&mins(c.s)<=nm&&nm<mins(c.e);return`<div class="cls ${isNow?'now':''}" style="--c:${esc(c.co)}" data-id="${c.id}"><span class=tm>${c.s}–${c.e}</span><span class=grow><b>${esc(c.su)}</b>${isNow?' <span class=up>· now</span>':''}<br><span class=mut>${esc([c.rm,c.lc].filter(Boolean).join(' · '))}</span></span><button data-e>Edit</button><button data-x aria-label="Delete">✕</button></div>`}).join('')||`<p class=mut>No classes on ${FULL[day]}.</p>`;
+ const todays=S.c.filter(c=>c.d===td).sort((a,b)=>a.s<b.s?-1:1),cur=todays.find(c=>mins(c.s)<=nm&&nm<mins(c.e)),nxt=todays.find(c=>mins(c.s)>nm);
+ if(cur){$('#nowL').textContent=`Now · until ${cur.e} (${mins(cur.e)-nm} min left)`;$('#nowS').textContent=cur.su;$('#nowD').textContent=[cur.rm,cur.lc].filter(Boolean).join(' · ')+(nxt?` · Next: ${nxt.su} at ${nxt.s}`:'')}
+ else if(nxt){const w=mins(nxt.s)-nm;$('#nowL').textContent=`Next class in ${w>=60?Math.floor(w/60)+' h ':''}${w%60} min`;$('#nowS').textContent=nxt.su;$('#nowD').textContent=`${nxt.s}–${nxt.e} · ${[nxt.rm,nxt.lc].filter(Boolean).join(' · ')}`}
+ else{$('#nowL').textContent=FULL[td];$('#nowS').textContent=todays.length?'No more classes today 🎉':'No classes today';$('#nowD').textContent=S.c.length?'':'Add your classes below to build your timetable.'}}
+function commit(){save(S);render()}
+$('#days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){day=+b.dataset.d;render()}};
+$('#f').onsubmit=e=>{e.preventDefault();const v={su:$('#su').value.trim(),d:+$('#dy').value,s:$('#st').value,e:$('#en').value,rm:$('#rm').value.trim(),lc:$('#lc').value.trim(),co:$('#co').value};
+ if(v.e<=v.s){$('#en').setCustomValidity('End must be after start');$('#en').reportValidity();return}$('#en').setCustomValidity('');
+ if(edit)Object.assign(S.c.find(c=>c.id===edit),v);else S.c.push({id:uid(),...v});day=v.d;edit=null;$('#fT').textContent='Add a class';$('#cancel').hidden=true;$('#su').value='';$('#rm').value='';$('#lc').value='';commit()};
+$('#list').onclick=e=>{const r=e.target.closest('[data-id]');if(!r)return;const c=S.c.find(x=>x.id===r.dataset.id);
+ if(e.target.closest('[data-x]')){S.c=S.c.filter(x=>x!==c);commit()}
+ if(e.target.closest('[data-e]')){edit=c.id;$('#su').value=c.su;$('#dy').value=c.d;$('#st').value=c.s;$('#en').value=c.e;$('#rm').value=c.rm;$('#lc').value=c.lc;$('#co').value=c.co;$('#fT').textContent='Edit class';$('#cancel').hidden=false;$('#f').scrollIntoView({behavior:'smooth'})}};
+$('#cancel').onclick=()=>{edit=null;$('#f').reset();$('#fT').textContent='Add a class';$('#cancel').hidden=true};$('#dy').value=day;
+(async()=>{const c=await cloud('timetable',null);save=c.save;S=c.data||{c:[]};render();setInterval(render,60000)})();
+}
+</script>
+
+</div></body></html>

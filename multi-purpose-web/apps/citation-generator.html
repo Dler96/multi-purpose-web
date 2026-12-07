@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#7b2cbf;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Citation Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Citation Generator</h1><div class="sub">Reference list entries in APA 7, MLA 9 and Harvard for books, journal articles and websites · by SSXDE_Dler</div></div>
+<div class="seg" id="st"><button data-s="apa">APA 7</button><button data-s="mla">MLA 9</button><button data-s="harvard">Harvard</button></div>
+<div class="seg" id="ty"><button data-t="book">Book</button><button data-t="journal">Journal article</button><button data-t="web">Website</button></div>
+<div class="cols"><div class="card"><label>Authors (one per line, as "First Middle Last")<textarea id="au" style="min-height:90px;font-family:Archivo,system-ui" placeholder="Ahmad Fauzi Ismail"></textarea></label>
+ <div class="g" id="fields" style="margin-top:8px"></div><p class="mut">Malay names without a family name (e.g. bin/binti) are best entered as the full name on one line and checked by hand.</p></div>
+<div class="card res"><div class="mut">Reference list entry</div><div id="out" style="font-size:18px;line-height:1.6;padding:10px 0;overflow-wrap:anywhere"></div><div class="mut">In-text citation</div><div id="intext" style="font-size:17px;padding:6px 0"></div>
+ <div class="row"><button class="pri" id="cp">Copy reference</button><button id="cpi">Copy in-text</button><button id="add">+ Add to my list</button></div></div></div>
+<div class="card"><h2>My reference list <span class="mut" id="cnt" style="font-weight:400"></span></h2><div id="list" style="line-height:1.6"></div><div class="row"><button id="cpall">Copy whole list</button><button id="clr">Clear list</button></div></div>
+<style>#list p{padding-left:2em;text-indent:-2em;margin:.5em 0}#list button{min-height:28px;padding:0 8px;font-size:12px;margin-left:6px}</style>
+<script>
+{
+const F={book:[['year','Year'],['title','Book title'],['ed','Edition (e.g. 2)'],['pub','Publisher'],['place','Place (Harvard)'],['doi','DOI or URL (optional)']],
+ journal:[['year','Year'],['title','Article title'],['jn','Journal name'],['vol','Volume'],['iss','Issue'],['pg','Pages (e.g. 45–60)'],['doi','DOI (e.g. 10.1000/xyz123)']],
+ web:[['year','Year (or n.d.)'],['date','Published date (e.g. 12 March)'],['title','Page title'],['site','Website name'],['url','URL'],['acc','Date accessed']]};
+let S=LS.get('cite',{s:'apa',t:'book',au:'',v:{},list:[]});
+const names=()=>S.au.split('\n').map(x=>x.trim()).filter(Boolean).map(n=>{const p=n.split(/\s+/);return{last:p.length>1?p[p.length-1]:p[0],first:p.slice(0,-1),full:n}});
+const ini=a=>a.first.map(x=>x[0].toUpperCase()+'.').join(' ');
+const ord=n=>{n=String(n).replace(/\D/g,'');if(!n)return'';const k=+n;return k+(['th','st','nd','rd'][(k%100-20)%10]||['th','st','nd','rd'][k%100]||'th')};
+function authors(st){const A=names();if(!A.length)return'';
+ if(st==='apa'){const f=a=>`${a.last}, ${ini(a)}`.replace(/, $/,'');if(A.length===1)return f(A[0]);if(A.length<=20)return A.slice(0,-1).map(f).join(', ')+', & '+f(A[A.length-1]);return A.slice(0,19).map(f).join(', ')+', . . . '+f(A[A.length-1])}
+ if(st==='mla'){const r=a=>`${a.last}${a.first.length?', '+a.first.join(' '):''}`;if(A.length===1)return r(A[0]);if(A.length===2)return`${r(A[0])}, and ${A[1].full}`;return`${r(A[0])}, et al`}
+ const h=a=>`${a.last}${a.first.length?', '+ini(a).replace(/ /g,''):''}`;if(A.length===1)return h(A[0]);if(A.length<=3)return A.slice(0,-1).map(h).join(', ')+' and '+h(A[A.length-1]);return h(A[0])+' et al.'}
+const dot=s=>s?(/[.?!]$/.test(s)?s:s+'.'):'';
+function build(){const v=S.v,t=S.t,st=S.s,au=authors(st),y=v.year||'n.d.',it=s=>s?`<i>${esc(s)}</i>`:'',e=esc,doi=v.doi?(/^10\./.test(v.doi)?'https://doi.org/'+v.doi:v.doi):'';let r='';
+ if(st==='apa'){const a=au?dot(e(au))+' ':'';
+  if(t==='book')r=`${a}(${e(y)}). ${it(v.title)}${v.ed&&v.ed!=='1'?` (${e(ord(v.ed))} ed.)`:''}. ${dot(e(v.pub))}${doi?' '+e(doi):''}`;
+  if(t==='journal')r=`${a}(${e(y)}). ${dot(e(v.title))} ${it(v.jn)}${v.vol?`, <i>${e(v.vol)}</i>`:''}${v.iss?`(${e(v.iss)})`:''}${v.pg?`, ${e(v.pg)}`:''}.${doi?' '+e(doi):''}`;
+  if(t==='web')r=`${a||''}(${e(y)}${v.date?', '+e(v.date):''}). ${it(v.title)}. ${v.site&&v.site!==au?dot(e(v.site))+' ':''}${e(v.url||'')}`}
+ if(st==='mla'){const a=au?dot(e(au))+' ':'';
+  if(t==='book')r=`${a}${it(v.title)}. ${v.ed&&v.ed!=='1'?e(ord(v.ed))+' ed., ':''}${e(v.pub||'')}${v.pub?', ':''}${e(y)}.`;
+  if(t==='journal')r=`${a}“${e(v.title||'')}.” ${it(v.jn)}${v.vol?`, vol. ${e(v.vol)}`:''}${v.iss?`, no. ${e(v.iss)}`:''}, ${e(y)}${v.pg?`, pp. ${e(v.pg)}`:''}.${doi?' '+e(doi)+'.':''}`;
+  if(t==='web')r=`${a}“${e(v.title||'')}.” ${it(v.site)}${v.date||v.year?`, ${e([v.date,v.year].filter(Boolean).join(' '))}`:''}${v.url?', '+e(v.url.replace(/^https?:\/\//,'')):''}.${v.acc?` Accessed ${e(v.acc)}.`:''}`}
+ if(st==='harvard'){const a=au?e(au)+' ':'';
+  if(t==='book')r=`${a}(${e(y)}) ${it(v.title)}. ${v.ed&&v.ed!=='1'?e(ord(v.ed))+' edn. ':''}${v.place?e(v.place)+': ':''}${dot(e(v.pub))}`;
+  if(t==='journal')r=`${a}(${e(y)}) ‘${e(v.title||'')}’, ${it(v.jn)}${v.vol?`, ${e(v.vol)}`:''}${v.iss?`(${e(v.iss)})`:''}${v.pg?`, pp. ${e(v.pg)}`:''}.${doi?` Available at: ${e(doi)}.`:''}`;
+  if(t==='web')r=`${a||(v.site?e(v.site)+' ':'')}(${e(y)}) ${it(v.title)}. Available at: ${e(v.url||'')}${v.acc?` (Accessed: ${e(v.acc)})`:''}.`}
+ const A=names(),ln=A.length?(A.length===1?A[0].last:A.length===2?(st==='mla'?`${A[0].last} and ${A[1].last}`:`${A[0].last} ${st==='apa'?'&':'and'} ${A[1].last}`):`${A[0].last} et al.`):(v.site||v.title||'Title');
+ const inT=st==='mla'?`(${ln}${v.pg?' '+v.pg.split(/[–-]/)[0]:''})`:`(${ln}${st==='harvard'?' ':', '}${y})`;
+ return{html:r.replace(/\s+/g,' ').replace(/ \./g,'.').trim(),inT}}
+function draw(){$$('#st button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.s));$$('#ty button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.t));
+ $('#fields').innerHTML=F[S.t].filter(([k])=>!(k==='place'&&S.s!=='harvard')&&!(k==='acc'&&S.s==='apa')).map(([k,l])=>`<label>${l}<input data-k="${k}" value="${esc(S.v[k]||'')}"></label>`).join('');out()}
+function out(){LS.set('cite',S);const r=build();$('#out').innerHTML=r.html;$('#intext').textContent=r.inT;
+ const L=S.list.slice().sort((a,b)=>a.text.localeCompare(b.text));$('#cnt').textContent=`(${L.length})`;$('#list').innerHTML=L.map(x=>`<p>${x.html}<button data-del="${x.id}">✕</button></p>`).join('')||'<p class=mut style="text-indent:0;padding:0">Add references here to build your list (sorted A–Z).</p>'}
+$('#st').onclick=e=>{const b=e.target.closest('[data-s]');if(b){S.s=b.dataset.s;draw()}};$('#ty').onclick=e=>{const b=e.target.closest('[data-t]');if(b){S.t=b.dataset.t;draw()}};
+$('#fields').addEventListener('input',e=>{const k=e.target.dataset.k;if(k){S.v[k]=e.target.value;out()}});$('#au').value=S.au;$('#au').oninput=()=>{S.au=$('#au').value;out()};
+async function rich(html,btn){const text=new DOMParser().parseFromString(html,'text/html').body.textContent;try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);flash(btn,'Copied ✓ (with italics)')}catch(e){copyText(text,btn)}}
+$('#cp').onclick=e=>rich($('#out').innerHTML,e.currentTarget);$('#cpi').onclick=e=>copyText($('#intext').textContent,e.currentTarget);
+$('#add').onclick=()=>{const h=$('#out').innerHTML;S.list.push({id:uid(),html:h,text:$('#out').textContent});out()};
+$('#list').onclick=e=>{const b=e.target.closest('[data-del]');if(b){S.list=S.list.filter(x=>x.id!==b.dataset.del);out()}};
+$('#cpall').onclick=e=>rich(S.list.slice().sort((a,b)=>a.text.localeCompare(b.text)).map(x=>`<p>${x.html}</p>`).join(''),e.currentTarget);
+$('#clr').onclick=()=>{const b=$('#clr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to clear';return}S.list=[];delete b.dataset.sure;b.textContent='Clear list';out()};
+if(!S.au&&!Object.keys(S.v).length){S.au='Jane A. Smith\nAhmad Fauzi';S.v={year:'2024',title:'Introduction to data science',ed:'2',pub:'Pearson',place:'London'}}$('#au').value=S.au;draw();
+}
+</script>
+
+</div></body></html>

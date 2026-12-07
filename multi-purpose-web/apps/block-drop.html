@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#7209b7;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block Drop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Block Drop</h1><div class="sub">Fit the falling blocks into full lines to clear them · by SSXDE_Dler</div></div>
+<script src="game.js"></script>
+<div class="row" style="margin-top:0;justify-content:space-between"><b id="sc" style="font-size:18px"></b><span><button id="go" class="pri">Start</button> <button id="mu"></button></span></div>
+<div id="box" style="margin-top:8px;max-width:360px;margin-inline:auto"></div>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:420px;margin:8px auto 0" id="pad"><button data-k="left" style="min-height:58px">◀</button><button data-k="rot" style="min-height:58px">⟳</button><button data-k="down" style="min-height:58px">▼</button><button data-k="drop" style="min-height:58px">⤓</button><button data-k="right" style="min-height:58px">▶</button></div>
+<p class="mut" style="text-align:center">Swipe on the board too: sideways to move, up to rotate, down to drop.</p>
+<script>
+{
+const C=10,R=20,S=28,cv=G.canvas($('#box'),C*S+130,R*S),x=cv.x;
+const SH={I:[[1,1,1,1]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1]],S:[[0,1,1],[1,1,0]],Z:[[1,1,0],[0,1,1]],J:[[1,0,0],[1,1,1]],L:[[0,0,1],[1,1,1]]};
+const COL={I:'#4cc9f0',O:'#ffd166',T:'#b5179e',S:'#06d6a0',Z:'#ef476f',J:'#4361ee',L:'#f77f00'};
+let B,p,nxt,score,lines,lvl,on=false,acc=0,stop=null,bag=[];
+const draw7=()=>{if(!bag.length)bag=G.shuffle(Object.keys(SH));return bag.pop()};
+const mk=k=>({k,m:SH[k].map(r=>r.slice()),x:3,y:0});
+const fits=(m,px,py)=>m.every((r,j)=>r.every((v,i)=>!v||(px+i>=0&&px+i<C&&py+j<R&&(py+j<0||!B[py+j][px+i]))));
+const rot=m=>m[0].map((_,i)=>m.map(r=>r[i]).reverse());
+function hud(){$('#sc').textContent=`Score ${score} · Lines ${lines} · Lv ${lvl} · Best ${G.best('blocks')}`}
+function lock(){p.m.forEach((r,j)=>r.forEach((v,i)=>{if(v&&p.y+j>=0)B[p.y+j][p.x+i]=p.k}));let c=0;for(let y=R-1;y>=0;y--){if(B[y].every(Boolean)){B.splice(y,1);B.unshift(Array(C).fill(0));c++;y++}}
+ if(c){score+=[0,100,300,500,800][c]*lvl;lines+=c;lvl=1+Math.floor(lines/10);G.beep(880,.12,'triangle')}else G.beep(220,.04);p=mk(nxt);nxt=draw7();if(!fits(p.m,p.x,p.y)){on=false;stop&&stop();G.best('blocks',score);G.vib(300);G.beep(110,.5,'sawtooth');$('#go').textContent='Play again'}hud()}
+function act(k){if(!on)return;if(k==='left'&&fits(p.m,p.x-1,p.y))p.x--;if(k==='right'&&fits(p.m,p.x+1,p.y))p.x++;
+ if(k==='rot'){const m=rot(p.m);for(const o of[0,-1,1,-2,2])if(fits(m,p.x+o,p.y)){p.m=m;p.x+=o;break}}
+ if(k==='down'){if(fits(p.m,p.x,p.y+1)){p.y++;score++}else lock()}if(k==='drop'){while(fits(p.m,p.x,p.y+1)){p.y++;score+=2}lock()}hud()}
+function cell(cx,cy,c,a=1){x.globalAlpha=a;x.fillStyle=c;x.fillRect(cx+1,cy+1,S-2,S-2);x.fillStyle='rgba(255,255,255,.25)';x.fillRect(cx+1,cy+1,S-2,5);x.globalAlpha=1}
+function draw(){x.fillStyle='#111';x.fillRect(0,0,C*S+130,R*S);x.strokeStyle='#222';for(let i=0;i<=C;i++){x.beginPath();x.moveTo(i*S,0);x.lineTo(i*S,R*S);x.stroke()}
+ B.forEach((r,y)=>r.forEach((v,i)=>{if(v)cell(i*S,y*S,COL[v])}));if(p&&on){let gy=p.y;while(fits(p.m,p.x,gy+1))gy++;p.m.forEach((r,j)=>r.forEach((v,i)=>{if(v){cell((p.x+i)*S,(gy+j)*S,COL[p.k],.25);cell((p.x+i)*S,(p.y+j)*S,COL[p.k])}}))}
+ x.fillStyle='#ddd';x.font='bold 16px Archivo,sans-serif';x.fillText('Next',C*S+20,30);if(nxt)SH[nxt].forEach((r,j)=>r.forEach((v,i)=>{if(v)cell(C*S+20+i*S*.8,45+j*S*.8,COL[nxt])}));
+ x.fillText('Score',C*S+20,160);x.font='bold 22px Archivo,sans-serif';x.fillText(score,C*S+20,186);x.font='bold 16px Archivo,sans-serif';x.fillText('Level '+lvl,C*S+20,226);x.fillText('Lines '+lines,C*S+20,252);
+ if(!on){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,C*S,R*S);x.fillStyle='#fff';x.textAlign='center';x.font='bold 26px Archivo,sans-serif';x.fillText(score?'Game over':'Block Drop',C*S/2,R*S/2-10);x.font='16px Archivo,sans-serif';x.fillText('Press Start',C*S/2,R*S/2+20);x.textAlign='left'}}
+function start(){B=Array.from({length:R},()=>Array(C).fill(0));bag=[];p=mk(draw7());nxt=draw7();score=0;lines=0;lvl=1;on=true;acc=0;$('#go').textContent='Restart';hud();stop&&stop();
+ stop=G.loop(dt=>{acc+=dt;const sp=Math.max(.07,.8-(lvl-1)*.07);if(acc>sp){acc=0;if(fits(p.m,p.x,p.y+1))p.y++;else lock()}draw()})}
+$('#pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();act(b.dataset.k);const k=b.dataset.k;if(k==='left'||k==='right'||k==='down'){const iv=setInterval(()=>act(k),110),up=()=>{clearInterval(iv);removeEventListener('pointerup',up)};setTimeout(()=>addEventListener('pointerup',up),0)}});
+G.swipe(cv.c,d=>act(d==='up'||d==='tap'?'rot':d==='down'?'drop':d));G.keys({left:()=>act('left'),right:()=>act('right'),up:()=>act('rot'),down:()=>act('down'),space:()=>act('drop')});
+$('#go').onclick=start;G.muteBtn($('#mu'));B=Array.from({length:R},()=>Array(C).fill(0));score=0;lines=0;lvl=1;nxt=null;hud();draw();
+}
+</script>
+
+</div></body></html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#f77f00;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brick Breaker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Brick Breaker</h1><div class="sub">Slide the paddle, bounce the ball, smash every brick · by SSXDE_Dler</div></div>
+<script src="game.js"></script>
+<div class="row" style="margin-top:0;justify-content:space-between"><b id="sc" style="font-size:18px"></b><button id="mu"></button></div>
+<div id="box" style="margin-top:8px"></div><p class="mut" style="text-align:center">Drag anywhere to move the paddle. Tap to launch.</p>
+<script>
+{
+const W=360,H=540,cv=G.canvas($('#box'),W,H),x=cv.x,COLS=['#ef476f','#f77f00','#ffd166','#06d6a0','#118ab2','#7209b7'];let pad,ball,bricks,score,lives,level,state;
+function hud(){$('#sc').textContent=`Score ${score} · Lives ${'♥'.repeat(Math.max(0,lives))} · Level ${level} · Best ${G.best('bricks')}`}
+function build(){bricks=[];const rows=Math.min(8,3+level);for(let r=0;r<rows;r++)for(let c=0;c<8;c++)bricks.push({x:8+c*43.5,y:60+r*20,w:40,h:16,c:COLS[r%6],hp:r<level-2?2:1})}
+function serve(){ball={x:pad.x,y:H-62,vx:0,vy:0,r:7,stuck:true}}
+function newGame(){pad={x:W/2,w:76};score=0;lives=3;level=1;build();serve();state='play';hud()}
+function launch(){if(state!=='play'){newGame();return}if(ball.stuck){const sp=260+level*25;ball.vx=sp*(Math.random()-.5);ball.vy=-sp;ball.stuck=false}}
+let dragging=false;cv.c.addEventListener('pointerdown',e=>{dragging=true;cv.c.setPointerCapture(e.pointerId);pad.x=cv.pos(e).x;launch()});cv.c.addEventListener('pointermove',e=>{if(dragging||e.pointerType==='mouse')pad.x=Math.max(pad.w/2,Math.min(W-pad.w/2,cv.pos(e).x))});
+cv.c.addEventListener('pointerup',()=>dragging=false);G.keys({left:()=>pad.x=Math.max(pad.w/2,pad.x-30),right:()=>pad.x=Math.min(W-pad.w/2,pad.x+30),space:launch});
+G.loop(dt=>{if(state==='play'){if(ball.stuck){ball.x=pad.x;ball.y=H-62}else{ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+  if(ball.x<ball.r||ball.x>W-ball.r){ball.vx*=-1;ball.x=Math.max(ball.r,Math.min(W-ball.r,ball.x));G.beep(500,.03)}if(ball.y<ball.r){ball.vy=Math.abs(ball.vy);G.beep(500,.03)}
+  if(ball.vy>0&&ball.y+ball.r>H-50&&ball.y<H-40&&Math.abs(ball.x-pad.x)<pad.w/2+ball.r){const off=(ball.x-pad.x)/(pad.w/2),sp=Math.hypot(ball.vx,ball.vy)*1.01;ball.vx=sp*Math.sin(off*1.05);ball.vy=-Math.abs(sp*Math.cos(off*1.05));G.beep(330,.04,'triangle')}
+  for(const b of bricks){if(b.hp>0&&ball.x+ball.r>b.x&&ball.x-ball.r<b.x+b.w&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+b.h){b.hp--;score+=10;const ox=Math.min(ball.x+ball.r-b.x,b.x+b.w-(ball.x-ball.r)),oy=Math.min(ball.y+ball.r-b.y,b.y+b.h-(ball.y-ball.r));if(ox<oy)ball.vx*=-1;else ball.vy*=-1;G.beep(b.hp?400:780,.05);hud();break}}
+  if(ball.y>H+20){lives--;G.vib(150);G.beep(160,.3,'sawtooth');hud();if(lives<=0){state='over';G.best('bricks',score);hud()}else serve()}
+  if(bricks.every(b=>b.hp<=0)){level++;score+=100;build();serve();hud();G.beep(1046,.3,'triangle')}}}
+ x.fillStyle='#10002b';x.fillRect(0,0,W,H);bricks.forEach(b=>{if(b.hp<=0)return;x.fillStyle=b.c;x.globalAlpha=b.hp>1?1:.85;x.fillRect(b.x,b.y,b.w,b.h);x.globalAlpha=1;if(b.hp>1){x.strokeStyle='#fff';x.strokeRect(b.x+1,b.y+1,b.w-2,b.h-2)}});
+ x.fillStyle='#e0aaff';x.fillRect(pad.x-pad.w/2,H-50,pad.w,10);x.fillStyle='#fff';x.beginPath();x.arc(ball.x,ball.y,ball.r,0,7);x.fill();
+ x.textAlign='center';x.fillStyle='#fff';if(state==='play'&&ball.stuck){x.font='18px Archivo,sans-serif';x.fillText('Tap to launch',W/2,H/2)}
+ if(state==='over'){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.font='bold 34px Archivo,sans-serif';x.fillText('Game over',W/2,H/2-20);x.font='20px Archivo,sans-serif';x.fillText(`Score ${score} · tap to play again`,W/2,H/2+20)}});
+G.muteBtn($('#mu'));newGame();
+}
+</script>
+
+</div></body></html>
