@@ -14,7 +14,8 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><style>.visits{display:inline-flex;gap:14px;flex-wrap:wrap;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid currentColor;opacity:.85;margin-top:4px}</style>
+</head><body>
 <style>
 #home{min-height:100%;background-image:radial-gradient(var(--dot) 2.2px,transparent 2.6px);background-size:26px 26px}
 .hero{padding:clamp(28px,5vw,56px) max(5vw,16px) 10px;max-width:1240px;margin:auto}
@@ -24,7 +25,8 @@ h1 span{display:block;font-stretch:100%;font-weight:500;font-size:.42em;letter-s
 </style>
 <div id="home">
 <section class="hero"><h1>MULTI-PURPOSE<br>Web<span>Everyday tools in one place · by SSXDE_Dler</span></h1>
- <p>102 tools and games for students, fun, money, shopping, health and daily life. They work on your phone and PC, and your saved data stays private to you.</p></section>
+ <p>102 tools and games for students, fun, money, shopping, health and daily life. They work on your phone and PC, and your saved data stays private to you.</p>
+ <p id="visits" class="visits" hidden></p></section>
 
 <style>
 .wall{max-width:1240px;margin:auto;padding:10px max(5vw,16px) 30px}
@@ -192,5 +194,16 @@ function route(){const id=location.hash.slice(1),t=TOOLS.find(x=>x.id===id);
  document.querySelectorAll('#tabs a').forEach(a=>{const on=a.dataset.id===id;a.classList.toggle('on',on);if(on)a.scrollIntoView({block:'nearest',inline:'center'})})}
 addEventListener('hashchange',route);route();
 }
+</script>
+<script>
+/* Visit counter (CountAPI by Miles Hilliard, public, no sign-up). Counts one visit per browser session and one visitor per device. */
+(()=>{const API='https://countapi.mileshilliard.com/api/v1/',K='dler96_multipurposeweb_',el=document.getElementById('visits');
+ const ss=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},ssSet=k=>{try{sessionStorage.setItem(k,'1')}catch(e){}};
+ const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=k=>{try{localStorage.setItem(k,'1')}catch(e){}};
+ const call=(op,key)=>fetch(API+op+'/'+K+key,{cache:'no-store'}).then(r=>r.ok?r.json():r.status===404?{value:'0'}:Promise.reject()).then(d=>+d.value||0);
+ const newVisit=!ss('mpw_counted'),newPerson=!ls('mpw_visitor');
+ Promise.all([call(newVisit?'hit':'get','visits'),call(newPerson?'hit':'get','visitors')]).then(([v,u])=>{if(newVisit)ssSet('mpw_counted');if(newPerson)lsSet('mpw_visitor');
+  const f=n=>n.toLocaleString('en-MY');el.innerHTML=`<span>👁 ${f(v)} visits</span><span>👤 ${f(u)} visitors</span>`;el.hidden=false}).catch(()=>{});
+})();
 </script>
 </body></html>
