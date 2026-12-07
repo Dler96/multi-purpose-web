@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuickLink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shop-counter helper: quick, friendly, sure
+   IDEA: a printed sticker sheet: each tool a die-cut label with a QR on it
+   PICTURE: the live QR code, big, on a white sticker with a cut-line
+   COLOUR and TYPE: cobalt ground, white stickers, tangerine accent; Manrope
+   LAYOUT: tabs on top, tool form left, sticker right; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#2342c8,#0d1640);--paper:light-dark(#fff,#161d3a);--ink:light-dark(#101633,#eef1ff);--mut:light-dark(#5a6386,#9aa3c7);--acc:#ff7a1a;--line:light-dark(#dfe3f3,#2a3462);--field:light-dark(#f3f5fc,#0f1530)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>try{const P=window.parent&&window.parent!==window?window.parent.document.documentElement:null;if(P){const sync=()=>{const t=P.dataset.theme;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};sync();new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['data-theme']})}}catch(e){}</script></head><body>
+<style>
+header{padding:22px max(5vw,16px) 6px;color:#fff;display:flex;gap:10px 20px;align-items:baseline;flex-wrap:wrap}
+h1{margin:0;font:800 clamp(30px,5vw,42px)/1.05 Manrope,system-ui,sans-serif}
+header p{margin:0;opacity:.85;font-size:15px}
+nav{display:flex;gap:8px;padding:12px max(5vw,16px);overflow-x:auto}
+nav button{flex:none;border:0;border-radius:999px;padding:10px 16px;min-height:44px;font:700 15px Manrope,system-ui,sans-serif;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+nav button.on{background:#fff;color:#2342c8}
+</style>
+<header><h1>QuickLink</h1><p>WhatsApp without saving numbers · QR maker · safe QR reader · by SSXDE_Dler</p></header>
+<nav id="tabs"><button data-t="wa">WhatsApp</button><button data-t="qr">Make QR</button><button data-t="scan">Read QR</button><button data-t="hist">Recent</button></nav>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:22px;padding:6px max(5vw,16px) 36px;max-width:1100px}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--paper);border-radius:18px;padding:20px;box-shadow:0 10px 30px rgba(0,0,30,.25)}
+h2{margin:0 0 6px;font-size:22px}.mut{color:var(--mut);font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin-top:12px}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:16px Manrope,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px;min-height:46px}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{border:0;border-radius:12px;padding:12px 18px;min-height:46px;font:800 15px Manrope,system-ui,sans-serif;cursor:pointer;background:var(--acc);color:#1b0b00;text-decoration:none;display:inline-flex;align-items:center}
+.btn.alt{background:var(--field);color:var(--ink);border:1px solid var(--line)}
+.out{margin-top:14px;padding:12px;border-radius:10px;background:var(--field);overflow-wrap:anywhere;font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chips button{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px Manrope,system-ui,sans-serif;cursor:pointer;min-height:36px}
+.chips button.on{background:var(--ink);color:var(--paper)}
+</style>
+<div class="main">
+<section class="card">
+ <div data-p="wa">
+  <h2>Chat on WhatsApp without saving</h2><p class="mut">Type any number, Malaysian or international. Dashes and spaces are fine.</p>
+  <label>Phone number<input id="waNum" inputmode="tel" placeholder="012-345 6789"></label>
+  <label>Message (optional)<textarea id="waMsg" placeholder="Hi, your laptop is ready for pickup."></textarea></label>
+  <div class="row"><a class="btn" id="waGo" href="#" target="_blank" rel="noopener">Open chat</a><button class="btn alt" id="waCopy">Copy link</button></div>
+  <div class="out" id="waOut">Enter a number</div>
+ </div>
+ <div data-p="qr" hidden>
+  <h2>Make a QR code</h2>
+  <div class="chips" id="qrKinds"><button data-k="text">Link / text</button><button data-k="wifi">Wi-Fi</button><button data-k="wa">WhatsApp</button><button data-k="contact">Contact card</button></div>
+  <div data-k="text"><label>Link or text<textarea id="qText">https://</textarea></label></div>
+  <div data-k="wifi" hidden><label>Wi-Fi name (SSID)<input id="qSsid"></label><label>Password<input id="qPass"></label>
+   <div class="two"><label>Security<select id="qSec"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">None</option></select></label>
+   <label>Hidden network<select id="qHid"><option value="">No</option><option value="true">Yes</option></select></label></div>
+   <p class="mut">Guests scan it with the camera to join, without typing the password.</p></div>
+  <div data-k="wa" hidden><label>Phone number<input id="qWaNum" inputmode="tel"></label><label>Pre-filled message<input id="qWaMsg"></label>
+   <p class="mut">Print it on your shop counter: customers scan to message you.</p></div>
+  <div data-k="contact" hidden><div class="two"><label>Name<input id="qName"></label><label>Phone<input id="qTel" inputmode="tel"></label></div>
+   <div class="two"><label>Company / shop<input id="qOrg"></label><label>Email<input id="qMail" inputmode="email"></label></div>
+   <label>Website<input id="qUrl"></label></div>
+  <label>Caption under the QR (optional)<input id="qCap" placeholder="Scan me"></label>
+ </div>
+ <div data-p="scan" hidden>
+  <h2>Read a QR from a photo</h2><p class="mut">Take a photo or pick a screenshot. QuickLink shows where a link really goes before you open it.</p>
+  <div class="row"><label class="btn" style="margin:0">Choose photo<input id="scanFile" type="file" accept="image/*" hidden></label></div>
+  <div id="scanRes"></div>
+ </div>
+ <div data-p="hist" hidden>
+  <h2>Recent</h2><p class="mut">Kept in this browser only.</p><div id="histList"></div>
+  <div class="row"><button class="btn alt" id="histClear">Clear list</button></div>
+ </div>
+</section>
+
+<style>
+.sticker{background:#fff;color:#101633;border-radius:22px;padding:22px;text-align:center;outline:2px dashed rgba(255,255,255,.55);outline-offset:8px;box-shadow:0 16px 40px rgba(0,0,30,.35);align-self:start;position:sticky;top:14px}
+@media(max-width:760px){.sticker{position:static}}
+#qrBox{display:grid;place-items:center;aspect-ratio:1;max-width:300px;margin:auto}
+#qrBox img,#qrBox canvas{width:100%!important;height:auto!important;image-rendering:pixelated}
+.cap{font:800 20px Manrope,system-ui,sans-serif;margin-top:12px;overflow-wrap:anywhere}
+.what{font-size:13px;color:#5a6386;margin-top:4px;overflow-wrap:anywhere}
+</style>
+<aside class="sticker" aria-live="polite"><div id="qrBox"></div><div class="cap" id="cap"></div><div class="what" id="what"></div>
+ <p class="what">Long-press (phone) or right-click (PC) the code to save or copy it.</p></aside>
+</div>
+
+<style>
+.verdict{margin-top:14px;padding:14px;border-radius:12px;border:2px solid var(--line)}
+.verdict.bad{border-color:#e4002b}.verdict.ok{border-color:#1f9d55}
+.dom{font:800 22px Manrope,system-ui,sans-serif;overflow-wrap:anywhere}
+.verdict ul{margin:8px 0 0;padding-left:20px}
+.h{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.h span{flex:1;overflow-wrap:anywhere;font-size:15px}
+.h small{color:var(--mut);white-space:nowrap}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id), store={get(k,d){try{return JSON.parse(localStorage.getItem('ql_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('ql_'+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---- phone numbers: default Malaysia (+60)
+function waNumber(raw){let d=String(raw||'').replace(/[^\d+]/g,'');if(!d)return '';
+ if(d.startsWith('+'))return d.slice(1).replace(/\D/g,'');if(d.startsWith('00'))return d.slice(2);
+ if(d.startsWith('60'))return d;if(d.startsWith('0'))return '60'+d.slice(1);if(/^1\d{8,9}$/.test(d))return '60'+d;return d}
+const waLink=(n,m)=>`https://wa.me/${n}`+(m?`?text=${encodeURIComponent(m)}`:'');
+// ---- tabs
+let tab=store.get('tab','wa'),kind=store.get('kind','text');
+function show(t){tab=t;store.set('tab',t);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);document.querySelector('.sticker').hidden=t==='scan';if(t==='hist')renderHist();render()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+function setKind(k){kind=k;store.set('kind',k);document.querySelectorAll('#qrKinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ document.querySelectorAll('[data-p=qr] [data-k]').forEach(p=>{if(p.tagName!=='BUTTON')p.hidden=p.dataset.k!==k});render()}
+document.querySelectorAll('#qrKinds button').forEach(b=>b.onclick=()=>setKind(b.dataset.k));
+// ---- QR drawing
+const box=$('qrBox');let qr=null,lastPayload='';
+function draw(payload,cap,what){$('cap').textContent=cap||'';$('what').textContent=what||'';
+ if(payload===lastPayload)return;lastPayload=payload;box.innerHTML='';
+ if(!payload){box.innerHTML='<span class=what>Your QR appears here</span>';return}
+ if(typeof QRCode==='undefined'){box.innerHTML='<span class=what>QR library could not load. Check the internet connection.</span>';return}
+ try{qr=new QRCode(box,{text:payload,width:600,height:600,correctLevel:QRCode.CorrectLevel.M})}
+ catch(e){box.innerHTML='<span class=what>Too much text for one QR code. Shorten it.</span>'}}
+const wifiEsc=s=>String(s).replace(/([\\;,:"])/g,'\\$1');
+function payload(){
+ if(tab==='wa'){const n=waNumber($('waNum').value);return n?[waLink(n,$('waMsg').value.trim()),'Chat on WhatsApp','+'+n]:['','','']}
+ if(tab!=='qr')return null;const cap=$('qCap').value.trim();
+ if(kind==='text'){const t=$('qText').value.trim();return[t&&t!=='https://'?t:'',cap,t.length>60?t.slice(0,60)+'…':t]}
+ if(kind==='wifi'){const s=$('qSsid').value.trim();if(!s)return['',cap,''];const sec=$('qSec').value;
+  return[`WIFI:T:${sec};S:${wifiEsc(s)};${sec==='nopass'?'':'P:'+wifiEsc($('qPass').value)+';'}${$('qHid').value?'H:true;':''};`,cap||'Free Wi-Fi','Network: '+s]}
+ if(kind==='wa'){const n=waNumber($('qWaNum').value);return n?[waLink(n,$('qWaMsg').value.trim()),cap||'WhatsApp us','+'+n]:['',cap,'']}
+ if(kind==='contact'){const v=k=>$(k).value.trim();if(!v('qName'))return['',cap,''];
+  const lines=['BEGIN:VCARD','VERSION:3.0','FN:'+v('qName'),v('qOrg')&&'ORG:'+v('qOrg'),v('qTel')&&'TEL;TYPE=CELL:+'+waNumber(v('qTel')),v('qMail')&&'EMAIL:'+v('qMail'),v('qUrl')&&'URL:'+v('qUrl'),'END:VCARD'].filter(Boolean);
+  return[lines.join('\n'),cap||v('qName'),'Contact card']}
+}
+let histTimer;
+function render(){const p=payload();if(!p){if(tab==='scan'||tab==='hist'){}return}
+ const[data,cap,what]=p;draw(data,cap,what);
+ if(tab==='wa'){$('waOut').textContent=data||'Enter a number';$('waGo').href=data||'#'}
+ store.set('fields',Object.fromEntries([...document.querySelectorAll('input:not([type=file]),textarea,select')].map(e=>[e.id,e.value])));
+ clearTimeout(histTimer);if(data)histTimer=setTimeout(()=>addHist(tab==='wa'?'WhatsApp':kind,what||data,data),2500)}
+document.addEventListener('input',e=>{if(e.target.id!=='scanFile')render()});
+$('waGo').onclick=e=>{if($('waGo').getAttribute('href')==='#')e.preventDefault()};
+$('waCopy').onclick=async()=>{const t=$('waOut').textContent;if(!t.startsWith('https'))return;
+ try{await navigator.clipboard.writeText(t);$('waCopy').textContent='Copied ✓'}catch(e){$('waCopy').textContent='Select the link to copy'}setTimeout(()=>$('waCopy').textContent='Copy link',1800)};
+// ---- history
+function addHist(type,label,data){const h=store.get('hist',[]).filter(x=>x.data!==data);h.unshift({type,label,data,t:Date.now()});store.set('hist',h.slice(0,30))}
+function renderHist(){const h=store.get('hist',[]);$('histList').innerHTML=h.length?h.map((x,i)=>`<div class=h><span><b>${esc(x.type)}</b> · ${esc(x.label)}</span><small>${new Date(x.t).toLocaleDateString()}</small><button class="btn alt" data-h="${i}">Show</button></div>`).join(''):'<p class=mut>Nothing yet.</p>'}
+$('histList').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const x=store.get('hist',[])[+b.dataset.h];lastPayload='';draw(x.data,x.type,x.label)};
+$('histClear').onclick=()=>{store.set('hist',[]);renderHist()};
+// ---- QR reader with link check
+const SHORT=['bit.ly','tinyurl.com','t.ly','s.id','cutt.ly','rebrand.ly','shorturl.at','is.gd','ow.ly','rb.gy','t.co','goo.gl','tiny.cc'];
+const BAIT=/(login|verify|secure|account|update|bonus|free|claim|prize|win|reward|gift|refund|bank|maybank|cimb|rhb|bsn|ewallet|tng|touchngo|duitnow|lhdn|pdrm|kwsp|epf|casino|slot|judi|4d|bet)/i;
+function check(text){
+ let u;try{u=new URL(text)}catch(e){return `<div class=verdict><div class=mut>Text in the QR</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(text)}</div></div>`}
+ if(!/^https?:$/.test(u.protocol))return `<div class=verdict><div class=mut>Not a web link (${esc(u.protocol)})</div><div style="overflow-wrap:anywhere">${esc(text)}</div></div>`;
+ const host=u.hostname.toLowerCase(),flags=[];
+ if(u.protocol==='http:')flags.push('Not encrypted (http, not https).');
+ if(/^\d+\.\d+\.\d+\.\d+$/.test(host)||host.includes(':'))flags.push('Goes to a raw IP address, not a named website.');
+ if(host.split('.').some(p=>p.startsWith('xn--')))flags.push('Uses look-alike letters (punycode). The name may imitate a real site.');
+ if(SHORT.includes(host))flags.push('Link shortener: the real destination is hidden until you open it.');
+ if(BAIT.test(host)&&!/(^|\.)(gov\.my|maybank2u\.com\.my|cimbclicks\.com\.my|cimb\.com\.my|rhbgroup\.com|mybsn\.com\.my|touchngo\.com\.my|hasil\.gov\.my|kwsp\.gov\.my)$/.test(host))flags.push('The site name uses bank, prize or betting words. Scam sites often do.');
+ if(host.split('.').length>4)flags.push('Very long address with many parts.');
+ if(u.username||text.includes('@'+host))flags.push('Contains an “@” trick that can hide the real site.');
+ const safe=!flags.length,open=text.startsWith('https://');
+ return `<div class="verdict ${safe?'ok':'bad'}"><div class=mut>This QR opens</div><div class=dom>${esc(host)}</div>
+  <div class=mut style="overflow-wrap:anywhere;margin-top:4px">${esc(text)}</div>
+  ${safe?'<p><b>No warning signs found.</b> Still only open it if you trust where the QR came from.</p>':'<p><b>⚠ Be careful:</b></p><ul>'+flags.map(f=>`<li>${f}</li>`).join('')+'</ul>'}
+  <div class=row>${open?`<a class="btn${safe?'':' alt'}" href="${esc(text)}" target="_blank" rel="noopener noreferrer">${safe?'Open link':'Open anyway'}</a>`:''}</div></div>`}
+$('scanFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('scanRes').innerHTML='<p class=mut>Reading…</p>';
+ const img=new Image();img.onload=()=>{
+  if(typeof jsQR==='undefined'){$('scanRes').innerHTML='<p>QR reader could not load. Check the internet connection.</p>';return}
+  let hit=null;for(const max of [1400,900,600,2000]){const sc=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
+   c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);
+   hit=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'attemptBoth'});if(hit)break}
+  URL.revokeObjectURL(img.src);
+  if(!hit){$('scanRes').innerHTML='<p><b>No QR code found.</b> Try a sharper, closer photo with the whole code in view.</p>';return}
+  $('scanRes').innerHTML=check(hit.data);addHist('Scanned',hit.data.slice(0,80),hit.data)};
+ img.onerror=()=>$('scanRes').innerHTML='<p>That file is not an image this browser can read.</p>';img.src=URL.createObjectURL(f)};
+// ---- start
+const F=store.get('fields',{});for(const[k,v]of Object.entries(F)){const el=$(k);if(el&&el.type!=='file')el.value=v}
+if(!F.waNum){$('waNum').value='012-345 6789';$('waMsg').value='Hi, your laptop is ready for pickup.'}
+setKind(kind);show(tab);
+window.__ql={waNumber,check};
+}
+</script>
+</body></html>

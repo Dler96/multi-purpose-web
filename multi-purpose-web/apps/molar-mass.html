@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#0a9396;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Molar Mass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Molar Mass</h1><div class="sub">Molar mass and percentage composition from a chemical formula, plus mole conversions · by SSXDE_Dler</div></div>
+<script src="elements.js"></script>
+<div class="card"><label>Chemical formula<input id="f" spellcheck="false" autocapitalize="off" style="font-size:22px" placeholder="H2SO4, Ca(OH)2, CuSO4·5H2O"></label>
+ <div class="row"><button data-e="H2O">H₂O</button><button data-e="NaCl">NaCl</button><button data-e="C6H12O6">C₆H₁₂O₆</button><button data-e="CaCO3">CaCO₃</button><button data-e="Ca(OH)2">Ca(OH)₂</button><button data-e="CuSO4.5H2O">CuSO₄·5H₂O</button></div><p class="dn" id="err"></p></div>
+<div class="cols"><div class="card res"><div class="mut" id="fl"></div><div class="big" id="mm"></div><table id="tbl" style="margin-top:10px"></table></div>
+<div class="card"><h2>Convert</h2><div class="g"><label>Mass (g)<input id="g" type="number" inputmode="decimal" step="any"></label><label>Moles (mol)<input id="n" type="number" inputmode="decimal" step="any"></label><label>Particles<input id="p" inputmode="decimal"></label></div>
+ <p class="mut">n = m ÷ M · particles = n × 6.022 × 10²³</p></div></div>
+<script>
+{
+const SUB={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉'};let M=0;
+function parse(src){const parts=src.replace(/\s/g,'').split(/[·.*•]/).filter(Boolean),tot={};
+ for(let part of parts){let mult=1;const m=part.match(/^(\d+)(.*)$/);if(m){mult=+m[1];part=m[2]}let i=0;
+  function group(){const c={};while(i<part.length){const ch=part[i];if(ch==='('||ch==='['){i++;const inner=group();if(part[i]!==')'&&part[i]!==']')throw new Error('Missing closing bracket');i++;const n=count();for(const k in inner)c[k]=(c[k]||0)+inner[k]*n}
+   else if(ch===')'||ch===']')return c;else if(/[A-Z]/.test(ch)){let s=ch;i++;while(i<part.length&&/[a-z]/.test(part[i]))s+=part[i++];if(!ELEMENT_BY_SYMBOL[s])throw new Error(`Unknown element "${s}" (check capital letters)`);const n=count();c[s]=(c[s]||0)+n}
+   else throw new Error(`Unexpected "${ch}"`)}return c}
+  function count(){let d='';while(i<part.length&&/\d/.test(part[i]))d+=part[i++];return d?+d:1}
+  const g=group();if(i<part.length)throw new Error('Unmatched closing bracket');for(const k in g)tot[k]=(tot[k]||0)+g[k]*mult}return tot}
+function calc(){const src=$('#f').value.trim();LS.set('molar',src);$('#err').textContent='';if(!src){$('#mm').textContent='—';$('#tbl').innerHTML='';M=0;return}
+ let c;try{c=parse(src)}catch(e){$('#err').textContent=e.message;return}M=Object.entries(c).reduce((a,[s,n])=>a+ELEMENT_BY_SYMBOL[s].m*n,0);
+ $('#fl').textContent=src.replace(/\d/g,d=>SUB[d]).replace(/[.*•]/g,'·');$('#mm').innerHTML=`${M.toFixed(3)}<small>g/mol</small>`;
+ $('#tbl').innerHTML='<tr><th>Element</th><th class=n>Atoms</th><th class=n>Mass</th><th class=n>% by mass</th></tr>'+Object.entries(c).map(([s,n])=>{const e=ELEMENT_BY_SYMBOL[s],m=e.m*n;return`<tr><td><b>${s}</b> <span class=mut>${e.n}</span></td><td class=n>${n}</td><td class=n>${m.toFixed(3)}</td><td class=n>${(m/M*100).toFixed(2)}%</td></tr>`}).join('');conv('g')}
+const NA=6.02214076e23;function conv(from){if(!M)return;let n;if(from==='g')n=num($('#g').value)/M;if(from==='n')n=num($('#n').value);if(from==='p')n=num($('#p').value)/NA;
+ if(from!=='g')$('#g').value=+(n*M).toPrecision(8);if(from!=='n')$('#n').value=+n.toPrecision(8);if(from!=='p')$('#p').value=(n*NA).toExponential(4)}
+$('#f').oninput=calc;['g','n','p'].forEach(k=>$('#'+k).oninput=()=>conv(k));document.querySelector('.card').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b){$('#f').value=b.dataset.e;calc()}});
+$('#f').value=LS.get('molar','H2SO4');$('#g').value=10;calc();
+}
+</script>
+
+</div></body></html>

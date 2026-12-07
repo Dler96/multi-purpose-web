@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#9d0208;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Debt Payoff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Debt Payoff</h1><div class="sub">Plan how to clear credit cards and loans faster, and what it saves · by SSXDE_Dler</div></div>
+<div class="card"><h2>Your debts</h2><div id="list"></div><button id="add" style="margin-top:8px">+ Add debt</button>
+ <div class="g" style="margin-top:14px"><label>Extra you can pay each month (RM)<input id="extra" type="number" inputmode="decimal"></label><label>Method<select id="m"><option value="av">Avalanche: highest interest first (saves most)</option><option value="sn">Snowball: smallest balance first (quick wins)</option></select></label></div></div>
+<div class="cols"><div class="card res"><div class="mut">Debt-free in</div><div class="big" id="when"></div><div class="kv" id="kv"></div></div><div class="card"><h2>Order to clear them</h2><div class="list" id="ord"></div></div></div>
+<style>.db{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 5.5em minmax(0,1fr) 40px;gap:6px;align-items:end;padding:6px 0;border-bottom:1px solid var(--line)}.db button{min-height:44px;padding:0}
+@media(max-width:560px){.db{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px}.db label:first-child{grid-column:1/-1}}</style>
+<script>
+{
+let S=LS.get('debt',{d:[{n:'Credit card',b:6000,r:18,p:300},{n:'Personal loan',b:15000,r:7,p:450},{n:'Phone instalment',b:1200,r:0,p:100}],extra:200,m:'av'});$('#extra').value=S.extra;$('#m').value=S.m;
+function draw(){$('#list').innerHTML=S.d.map((x,i)=>`<div class=db data-i="${i}"><label>Name<input data-f=n value="${esc(x.n)}"></label><label>Balance (RM)<input data-f=b type=number inputmode=decimal value="${x.b}"></label><label>Interest %/yr<input data-f=r type=number inputmode=decimal step=0.1 value="${x.r}"></label><label>Min. monthly (RM)<input data-f=p type=number inputmode=decimal value="${x.p}"></label><button data-del aria-label="Remove">×</button></div>`).join('');calc()}
+function sim(extra,order){const D=S.d.map(x=>({n:x.n,b:num(x.b),r:num(x.r)/1200,p:num(x.p),done:0})).filter(x=>x.b>0);let m=0,int=0;const pool=D.reduce((a,x)=>a+x.p,0)+extra;
+ while(D.some(x=>x.b>0.005)&&m<600){m++;D.forEach(x=>{if(x.b>0){const i=x.b*x.r;x.b+=i;int+=i}});let left=pool;
+  D.forEach(x=>{if(x.b>0){const pay=Math.min(x.p,x.b);x.b-=pay;left-=pay}});
+  const live=D.filter(x=>x.b>0.005).sort(order==='av'?(a,b)=>b.r-a.r||a.b-b.b:(a,b)=>a.b-b.b);for(const x of live){if(left<=0)break;const pay=Math.min(left,x.b);x.b-=pay;left-=pay}
+  D.forEach(x=>{if(x.b<=0.005&&!x.done)x.done=m})}
+ return{m,int,D,stuck:m>=600}}
+function calc(){S.extra=$('#extra').value;S.m=$('#m').value;LS.set('debt',S);const a=sim(num(S.extra),S.m),base=sim(0,S.m);
+ if(a.stuck){$('#when').textContent='Never';$('#kv').innerHTML='<span>The minimum payments do not cover the interest. Pay more each month.</span><b></b>';$('#ord').innerHTML='';return}
+ const t=d=>{const x=new Date();x.setMonth(x.getMonth()+d);return x.toLocaleDateString('en-GB',{month:'short',year:'numeric'})};
+ $('#when').innerHTML=`${Math.floor(a.m/12)?Math.floor(a.m/12)+'<small>yr</small> ':''}${a.m%12}<small>mo</small>`;
+ $('#kv').innerHTML=[['Debt-free by',t(a.m)],['Total interest',rm(a.int,0)],['Total debt now',rm(S.d.reduce((s,x)=>s+num(x.b),0),0)],...(num(S.extra)&&!base.stuck?[['Without the extra',`${base.m} months, ${rm(base.int,0)} interest`],['Extra saves you',`${base.m-a.m} months, ${rm(base.int-a.int,0)}`]]:[])].map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('');
+ $('#ord').innerHTML=a.D.slice().sort((x,y)=>x.done-y.done).map((x,i)=>`<div><b>${i+1}</b><span class=grow>${esc(x.n)}</span><span class=mut>paid off ${t(x.done)}</span></div>`).join('')}
+$('#list').addEventListener('input',e=>{const r=e.target.closest('[data-i]'),f=e.target.dataset.f;if(!r||!f)return;S.d[+r.dataset.i][f]=f==='n'?e.target.value:e.target.value;calc()});
+$('#list').addEventListener('click',e=>{if(e.target.closest('[data-del]')){S.d.splice(+e.target.closest('[data-i]').dataset.i,1);draw()}});
+$('#add').onclick=()=>{S.d.push({n:'Debt '+(S.d.length+1),b:1000,r:10,p:100});draw()};['#extra','#m'].forEach(s=>$(s).addEventListener('input',calc));draw();
+}
+</script>
+
+</div></body></html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#4cc9f0;--on:#03222b"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pong</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Pong</h1><div class="sub">Classic paddle tennis: play the computer, or a friend on the same phone · by SSXDE_Dler</div></div>
+<script src="game.js"></script>
+<div class="row" style="margin-top:0"><select id="mode" style="width:auto"><option value="ai">1 player vs computer</option><option value="2p">2 players (same phone)</option></select><select id="lvl" style="width:auto"><option value=".55">Easy</option><option value=".8" selected>Normal</option><option value="1.05">Hard</option></select><button id="new" class="pri">New game</button><button id="mu"></button></div>
+<div id="box" style="margin-top:8px"></div><p class="mut" style="text-align:center">Drag your paddle. In 2-player mode, one player drags the top half and the other the bottom half. First to 7 wins.</p>
+<script>
+{
+const W=360,H=560,cv=G.canvas($('#box'),W,H),x=cv.x;let P,ball,sc,state,serveT;
+function reset(){P=[{x:W/2,w:70},{x:W/2,w:70}];sc=[0,0];state='play';serve(1)}
+function serve(to){ball={x:W/2,y:H/2,vx:(Math.random()-.5)*160,vy:0,r:8};serveT=.8;ball.dir=to}
+const tp={};cv.c.addEventListener('pointerdown',e=>{cv.c.setPointerCapture(e.pointerId);const p=cv.pos(e);tp[e.pointerId]=p.y<H/2&&$('#mode').value==='2p'?1:0;if(state==='over')reset();move(e)});
+function move(e){const i=tp[e.pointerId];if(i===undefined)return;P[i].x=Math.max(P[i].w/2,Math.min(W-P[i].w/2,cv.pos(e).x))}
+cv.c.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&tp[e.pointerId]===undefined)tp[e.pointerId]=0;move(e)});cv.c.addEventListener('pointerup',e=>{delete tp[e.pointerId]});
+G.keys({left:()=>P[0].x=Math.max(35,P[0].x-30),right:()=>P[0].x=Math.min(W-35,P[0].x+30),a:()=>P[1].x=Math.max(35,P[1].x-30),d:()=>P[1].x=Math.min(W-35,P[1].x+30)});
+G.loop(dt=>{if(state==='play'){if(serveT>0){serveT-=dt;if(serveT<=0)ball.vy=ball.dir*260}
+  if($('#mode').value==='ai'){const t=ball.vy<0?ball.x:W/2,sp=+$('#lvl').value*360;P[1].x+=Math.max(-sp*dt,Math.min(sp*dt,t-P[1].x))}
+  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;if(ball.x<ball.r||ball.x>W-ball.r){ball.vx*=-1;ball.x=Math.max(ball.r,Math.min(W-ball.r,ball.x))}
+  [[0,H-40,1],[1,40,-1]].forEach(([i,py,s])=>{if((s>0?ball.vy>0&&ball.y+ball.r>=py-5&&ball.y<py+8:ball.vy<0&&ball.y-ball.r<=py+5&&ball.y>py-8)&&Math.abs(ball.x-P[i].x)<P[i].w/2+ball.r){const off=(ball.x-P[i].x)/(P[i].w/2),sp=Math.min(720,Math.hypot(ball.vx,ball.vy)*1.06);ball.vx=sp*Math.sin(off);ball.vy=-s*Math.abs(sp*Math.cos(off));G.beep(i?520:440,.04)}});
+  if(ball.y>H+15||ball.y<-15){const w=ball.y<0?0:1;sc[w]++;G.beep(220,.25,'sawtooth');if(sc[w]>=7){state='over';G.vib(250)}else serve(w?-1:1)}}
+ x.fillStyle='#03045e';x.fillRect(0,0,W,H);x.strokeStyle='rgba(255,255,255,.3)';x.setLineDash([8,10]);x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();x.setLineDash([]);
+ x.fillStyle='rgba(255,255,255,.25)';x.font='bold 64px Archivo,sans-serif';x.textAlign='center';x.fillText(sc[1],W/2,H/2-40);x.fillText(sc[0],W/2,H/2+90);
+ x.fillStyle='#4cc9f0';x.fillRect(P[0].x-P[0].w/2,H-40,P[0].w,10);x.fillStyle='#f72585';x.fillRect(P[1].x-P[1].w/2,30,P[1].w,10);x.fillStyle='#fff';x.beginPath();x.arc(ball.x,ball.y,ball.r,0,7);x.fill();
+ if(state==='over'){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.font='bold 32px Archivo,sans-serif';const ai=$('#mode').value==='ai';x.fillText(sc[0]>sc[1]?(ai?'You win! 🎉':'Bottom wins!'):(ai?'Computer wins':'Top wins!'),W/2,H/2);x.font='18px Archivo,sans-serif';x.fillText('Tap to play again',W/2,H/2+36)}});
+$('#new').onclick=reset;$('#mode').onchange=reset;G.muteBtn($('#mu'));reset();
+}
+</script>
+
+</div></body></html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mana Murah?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: supermarket aisle, loud and fast
+   IDEA: a row of yellow shelf price tags, the cheapest one stamped
+   PICTURE: each option is a shelf tag; its price per unit printed huge
+   COLOUR and TYPE: shelf-tag yellow, promo red, black; Barlow Condensed numbers
+   LAYOUT: tags in a responsive grid, add button last; one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2ee,#121212);--tag:#ffd400;--ink:#111;--red:#e30613;--txt:light-dark(#111,#eee);--mut:light-dark(#555,#aaa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>try{const P=window.parent&&window.parent!==window?window.parent.document.documentElement:null;if(P){const sync=()=>{const t=P.dataset.theme;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};sync();new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['data-theme']})}}catch(e){}</script></head><body>
+<style>
+header{padding:18px max(5vw,16px) 6px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+h1{margin:0;font:800 clamp(36px,7vw,52px)/1 "Barlow Condensed",system-ui,sans-serif;text-transform:uppercase}
+h1 span{background:var(--red);color:#fff;padding:0 8px}
+header p{margin:0;color:var(--mut)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px max(5vw,16px)}
+.bar label{font-size:14px;color:var(--mut)}
+select,input{font:16px Barlow,system-ui,sans-serif;border:2px solid var(--ink);border-radius:4px;padding:8px;min-height:44px;background:#fff;color:#111;width:100%}
+.bar select{width:auto}
+button{font:700 16px Barlow,system-ui,sans-serif;border:2px solid var(--ink);background:var(--txt);color:var(--bg);border-radius:4px;padding:10px 16px;min-height:44px;cursor:pointer}
+button.ghost{background:transparent;color:var(--txt);border-color:var(--txt)}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+<header><h1>Mana <span>Murah?</span></h1><p>Which pack is really cheaper? Compare price per kg, litre or piece · by SSXDE_Dler</p></header>
+<div class="bar"><label for="per">Compare per</label><select id="per"></select><button id="add">+ Add option</button><button class="ghost" id="reset">Clear all</button></div>
+
+<style>
+.tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px;padding:10px max(5vw,16px) 30px;max-width:1240px}
+.tag{background:var(--tag);color:var(--ink);border-radius:6px;padding:14px;position:relative;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.tag.best{outline:5px solid var(--red)}
+.stamp{position:absolute;top:-12px;right:12px;background:var(--red);color:#fff;font:800 18px "Barlow Condensed",system-ui,sans-serif;padding:2px 10px;transform:rotate(3deg);text-transform:uppercase}
+.tag .nm{font-weight:600;border:0;border-bottom:2px solid rgba(0,0,0,.25);background:transparent;border-radius:0;padding:4px 0;min-height:40px}
+.row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.9fr);gap:6px;margin-top:8px}
+.row label{font-size:12px;font-weight:600}
+.pp{font:800 clamp(40px,10vw,56px)/1 "Barlow Condensed",system-ui,sans-serif;margin-top:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pp small{font-size:.38em;font-weight:600}
+.diff{font-weight:600;min-height:1.4em}.diff.more{color:var(--red)}
+.x{position:absolute;bottom:10px;right:10px;background:transparent;color:var(--ink);border:0;min-height:36px;padding:4px 8px;font-size:14px;text-decoration:underline}
+.note{padding:0 max(5vw,16px) 30px;color:var(--mut);font-size:14px;max-width:760px}
+</style>
+<p class="note" id="smp" style="padding-bottom:0;margin:4px 0 0">Sample prices shown. Type your own to start.</p><div class="tags" id="tags"></div>
+<p class="note">Tip: for a promo like “2 for RM10”, type RM10 and set packs to 2. Prices stay in this browser only.</p>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const UNITS={g:{k:'w',f:1},kg:{k:'w',f:1000},ml:{k:'v',f:1},L:{k:'v',f:1000},pcs:{k:'n',f:1}};
+const PER={w:[['100g',100],['kg',1000]],v:[['100ml',100],['L',1000]],n:[['piece',1],['10 pieces',10]]};
+const SAMPLE=[{n:'Brand A 1kg',price:7.49,size:1,unit:'kg',packs:1},{n:'Brand B 500g',price:3.99,size:500,unit:'g',packs:1},{n:'Promo 2 × 400g',price:6.50,size:400,unit:'g',packs:2}];
+let S;try{S=JSON.parse(localStorage.getItem('manamurah'))}catch(e){}if(!S||!Array.isArray(S.items))S={items:SAMPLE,per:'kg',sample:true};
+const save=()=>{try{localStorage.setItem('manamurah',JSON.stringify(S))}catch(e){}};
+function kind(){const c={};S.items.forEach(i=>{const u=UNITS[i.unit];if(u)c[u.k]=(c[u.k]||0)+1});return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||'w'}
+function drawPer(){const k=kind(),opts=PER[k];$('per').innerHTML=opts.map(([l])=>`<option>${l}</option>`).join('');if(!opts.some(o=>o[0]===S.per))S.per=opts[opts.length-1][0];$('per').value=S.per}
+function draw(){drawPer();$('tags').innerHTML=S.items.map((it,i)=>`<div class=tag data-i="${i}"><div class=stamp hidden>Paling murah</div>
+ <input class=nm data-f=n value="${esc(it.n)}" placeholder="Option ${i+1} (brand / size)" aria-label="Name">
+ <div class=row><label>Price (RM)<input data-f=price type=number inputmode=decimal step=0.01 value="${it.price??''}"></label>
+ <label>Size<input data-f=size type=number inputmode=decimal step=any value="${it.size??''}"></label>
+ <label>Unit<select data-f=unit>${Object.keys(UNITS).map(u=>`<option ${u===it.unit?'selected':''}>${u}</option>`).join('')}</select></label></div>
+ <div class=row style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)"><label>Packs for that price<input data-f=packs type=number inputmode=numeric min=1 value="${it.packs||1}"></label><span></span></div>
+ <div class=pp>—</div><div class=diff></div><button class=x data-del>Remove</button></div>`).join('');calc()}
+function calc(){$('smp').hidden=!S.sample;const k=kind(),per=(PER[k].find(o=>o[0]===S.per)||PER[k][0]);
+ const vals=S.items.map(it=>{const u=UNITS[it.unit];if(!u||u.k!==k||!(it.price>0)||!(it.size>0))return null;return it.price/(it.size*u.f*(it.packs||1))*per[1]});
+ const ok=vals.filter(v=>v!==null),min=ok.length?Math.min(...ok):null;
+ document.querySelectorAll('.tag').forEach((el,i)=>{const v=vals[i],it=S.items[i],u=UNITS[it.unit];
+  el.querySelector('.pp').innerHTML=v===null?'—':`RM${v<1?v.toFixed(3):v.toFixed(2)}<small> / ${per[0]}</small>`;
+  const best=v!==null&&ok.length>1&&Math.abs(v-min)<1e-9;el.classList.toggle('best',best);el.querySelector('.stamp').hidden=!best;
+  const d=el.querySelector('.diff');d.className='diff';
+  if(u&&u.k!==k)d.textContent=`Different unit type: can't compare ${it.unit} with the others`;
+  else if(v===null)d.textContent='Enter price and size';
+  else if(best)d.textContent=ok.length>1?'Best value':'';
+  else{d.textContent=`${((v/min-1)*100).toFixed(0)}% more expensive`;d.classList.add('more')}})}
+$('tags').addEventListener('input',e=>{const t=e.target.closest('[data-i]'),f=e.target.dataset.f;if(!t||!f)return;const it=S.items[+t.dataset.i];
+ it[f]=f==='n'||f==='unit'?e.target.value:parseFloat(e.target.value);if(f==='unit'){drawPer()}S.sample=false;save();calc()});
+$('tags').addEventListener('click',e=>{if(!e.target.closest('[data-del]'))return;S.items.splice(+e.target.closest('[data-i]').dataset.i,1);if(!S.items.length)S.items.push({n:'',unit:'g',packs:1});save();draw()});
+$('per').onchange=()=>{S.per=$('per').value;save();calc()};
+$('add').onclick=()=>{const last=S.items[S.items.length-1]||{};S.items.push({n:'',unit:last.unit||'g',packs:1});save();draw();$('tags').lastElementChild.querySelector('[data-f=price]').focus()};
+$('reset').onclick=()=>{S={items:[{n:'',unit:'g',packs:1},{n:'',unit:'g',packs:1}],per:'kg'};save();draw()};
+draw();
+}
+</script>
+</body></html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#ff006e;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dots and Boxes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Dots and Boxes</h1><div class="sub">Take turns joining dots. Close a box to claim it and go again · by SSXDE_Dler</div></div>
+<script src="game.js"></script>
+<div class="row" style="margin-top:0;justify-content:center"><select id="mode" style="width:auto"><option value="ai">vs Computer</option><option value="2p">2 players</option></select><select id="sz" style="width:auto"><option value="3">3×3 boxes</option><option value="4" selected>4×4 boxes</option><option value="5">5×5 boxes</option></select><button class="pri" id="new">New game</button></div>
+<p id="msg" style="text-align:center;font-weight:800;font-size:20px"></p><div id="box" style="max-width:440px;margin:0 auto"></div>
+<script>
+{
+let N,H,V,own,turn,over,busy=false,cv,x;const PC=['#3a86ff','#ff006e'],NAMES=()=>$('#mode').value==='ai'?['You','Computer']:['Blue','Pink'];
+function setup(){N=+$('#sz').value;H=Array.from({length:N+1},()=>Array(N).fill(-1));V=Array.from({length:N},()=>Array(N+1).fill(-1));own=Array.from({length:N},()=>Array(N).fill(-1));turn=0;over=false;$('#box').innerHTML='';cv=G.canvas($('#box'),400,400);x=cv.x;cv.c.style.background='var(--card)';cv.c.addEventListener('pointerdown',tap);draw()}
+const S=()=>340/N,O=30,sides=(r,c)=>(H[r][c]>-1)+(H[r+1][c]>-1)+(V[r][c]>-1)+(V[r][c+1]>-1);
+function place(t,r,c,p){if(t==='h')H[r][c]=p;else V[r][c]=p;let got=0;const chk=(a,b)=>{if(a>=0&&b>=0&&a<N&&b<N&&own[a][b]<0&&sides(a,b)===4){own[a][b]=p;got++}};
+ if(t==='h'){chk(r-1,c);chk(r,c)}else{chk(r,c-1);chk(r,c)}return got}
+function moves(){const m=[];for(let r=0;r<=N;r++)for(let c=0;c<N;c++)if(H[r][c]<0)m.push(['h',r,c]);for(let r=0;r<N;r++)for(let c=0;c<=N;c++)if(V[r][c]<0)m.push(['v',r,c]);return m}
+function boxesOf(t,r,c){return t==='h'?[[r-1,c],[r,c]]:[[r,c-1],[r,c]]}
+function aiPick(){const ms=moves(),inb=([a,b])=>a>=0&&b>=0&&a<N&&b<N;const take=ms.find(m=>boxesOf(...m).some(b=>inb(b)&&sides(...b)===3));if(take)return take;
+ const safe=ms.filter(m=>boxesOf(...m).every(b=>!inb(b)||sides(...b)<2));if(safe.length)return safe[G.rnd(safe.length)];
+ let best=null,bv=1e9;for(const m of ms){const[t,r,c]=m;(t==='h'?H:V)[r][c]=9;let give=0;boxesOf(...m).forEach(b=>{if(inb(b)&&sides(...b)===3)give++});(t==='h'?H:V)[r][c]=-1;if(give<bv){bv=give;best=m}}return best}
+function move(m){const got=place(...m,turn);G.beep(got?880:520,.05,'triangle');if(!got)turn=1-turn;draw();if(!moves().length){over=true;const s=[0,1].map(p=>own.flat().filter(v=>v===p).length);G.vib([80,40,80]);draw();return}
+ if($('#mode').value==='ai'&&turn===1){busy=true;setTimeout(()=>{move(aiPick());busy=false},450)}}
+function tap(e){if(over||busy||($('#mode').value==='ai'&&turn===1))return;const p=cv.pos(e),s=S();let best=null,bd=22;
+ for(let r=0;r<=N;r++)for(let c=0;c<N;c++)if(H[r][c]<0){const d=Math.hypot(p.x-(O+c*s+s/2),p.y-(O+r*s));if(d<bd&&Math.abs(p.x-(O+c*s+s/2))<s/2){bd=d;best=['h',r,c]}}
+ for(let r=0;r<N;r++)for(let c=0;c<=N;c++)if(V[r][c]<0){const d=Math.hypot(p.x-(O+c*s),p.y-(O+r*s+s/2));if(d<bd&&Math.abs(p.y-(O+r*s+s/2))<s/2){bd=d;best=['v',r,c]}}if(best)move(best)}
+function draw(){const s=S(),ink=getComputedStyle(document.body).color;x.clearRect(0,0,400,400);
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(own[r][c]>=0){x.fillStyle=PC[own[r][c]]+'55';x.fillRect(O+c*s+3,O+r*s+3,s-6,s-6);x.fillStyle=PC[own[r][c]];x.font=`bold ${s*.35}px Archivo,sans-serif`;x.textAlign='center';x.fillText(NAMES()[own[r][c]][0],O+c*s+s/2,O+r*s+s/2+s*.12)}
+ x.lineWidth=6;x.lineCap='round';for(let r=0;r<=N;r++)for(let c=0;c<N;c++){x.strokeStyle=H[r][c]<0?'rgba(128,128,128,.18)':PC[H[r][c]];x.beginPath();x.moveTo(O+c*s,O+r*s);x.lineTo(O+c*s+s,O+r*s);x.stroke()}
+ for(let r=0;r<N;r++)for(let c=0;c<=N;c++){x.strokeStyle=V[r][c]<0?'rgba(128,128,128,.18)':PC[V[r][c]];x.beginPath();x.moveTo(O+c*s,O+r*s);x.lineTo(O+c*s,O+r*s+s);x.stroke()}
+ x.fillStyle=ink;for(let r=0;r<=N;r++)for(let c=0;c<=N;c++){x.beginPath();x.arc(O+c*s,O+r*s,6,0,7);x.fill()}
+ const sc=[0,1].map(p=>own.flat().filter(v=>v===p).length),nm=NAMES();$('#msg').innerHTML=over?(sc[0]===sc[1]?`Draw ${sc[0]}–${sc[1]}`:`${nm[sc[0]>sc[1]?0:1]} win${nm[sc[0]>sc[1]?0:1]==='You'?'':'s'} ${Math.max(...sc)}–${Math.min(...sc)} 🎉`):
+  `<span style="color:${PC[0]}">${nm[0]} ${sc[0]}</span> · <span style="color:${PC[1]}">${nm[1]} ${sc[1]}</span> · ${nm[turn]}${turn===0&&nm[0]==='You'?"r turn":"'s turn"}`}
+$('#new').onclick=setup;$('#mode').onchange=setup;$('#sz').onchange=setup;setup();
+}
+</script>
+
+</div></body></html>

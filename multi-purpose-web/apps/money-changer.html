@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#2d6a4f;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Money Changer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Money Changer</h1><div class="sub">Convert ringgit and foreign money with the rate you were quoted · by SSXDE_Dler</div></div>
+<div class="card"><div class="g"><label>Amount<input id="amt" type="number" inputmode="decimal" step="any"></label><label>Direction<select id="dir"><option value="out">Ringgit → foreign</option><option value="in">Foreign → ringgit</option></select></label></div></div>
+<div class="card"><h2>Your rates <span class="mut" style="font-weight:400">(RM for 1 unit)</span></h2><table id="tbl"></table>
+ <div class="row"><select id="addc" style="width:auto"></select><button id="add">+ Add currency</button></div>
+ <p class="mut">Type today's rate from your bank, money changer or card app. This page doesn't go online, so it can't fetch live rates.</p></div>
+<style>#tbl td{vertical-align:middle}#tbl input{width:110px;margin:0}#tbl .res{font:800 22px Archivo,system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;border:0;padding-top:0}</style>
+<script>
+{
+const ALL={USD:'US dollar',SGD:'Singapore dollar',THB:'Thai baht',IDR:'Indonesian rupiah',SAR:'Saudi riyal',AUD:'Australian dollar',JPY:'Japanese yen',KRW:'Korean won',CNY:'Chinese yuan',GBP:'British pound',EUR:'Euro',AED:'UAE dirham',BND:'Brunei dollar',HKD:'Hong Kong dollar',INR:'Indian rupee',TWD:'Taiwan dollar',VND:'Vietnamese dong',PHP:'Philippine peso',NZD:'New Zealand dollar',TRY:'Turkish lira'};
+const DEC={JPY:0,KRW:0,IDR:0,VND:0};
+let S=LS.get('fx',{amt:100,dir:'out',r:[{c:'SGD',v:''},{c:'THB',v:''},{c:'USD',v:''},{c:'SAR',v:''}]});$('#amt').value=S.amt;$('#dir').value=S.dir;
+function draw(){$('#addc').innerHTML=Object.entries(ALL).filter(([c])=>!S.r.some(x=>x.c===c)).map(([c,n])=>`<option value="${c}">${c} · ${n}</option>`).join('');
+ $('#tbl').innerHTML='<tr><th>Currency</th><th>RM per 1</th><th class=n>Result</th><th></th></tr>'+S.r.map((x,i)=>`<tr data-i="${i}"><td><b>${x.c}</b><div class=mut>${ALL[x.c]||''}</div></td><td><input data-f=v type=number inputmode=decimal step=any value="${x.v}" placeholder="rate" aria-label="Ringgit per 1 ${x.c}"></td><td class="res" data-r></td><td><button data-del aria-label="Remove" style="min-height:36px;padding:2px 10px">✕</button></td></tr>`).join('');calc()}
+function calc(){S.amt=$('#amt').value;S.dir=$('#dir').value;LS.set('fx',S);const a=num(S.amt);
+ $$('#tbl tr[data-i]').forEach(tr=>{const x=S.r[+tr.dataset.i],v=num(x.v),d=DEC[x.c]??2;tr.querySelector('[data-r]').textContent=!v?'—':S.dir==='out'?`${(a/v).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d})} ${x.c}`:rm(a*v)})}
+$('#tbl').addEventListener('input',e=>{const tr=e.target.closest('[data-i]');if(tr){S.r[+tr.dataset.i].v=e.target.value;calc()}});
+$('#tbl').addEventListener('click',e=>{if(e.target.closest('[data-del]')){S.r.splice(+e.target.closest('[data-i]').dataset.i,1);draw()}});
+$('#add').onclick=()=>{const c=$('#addc').value;if(c){S.r.push({c,v:''});draw()}};['#amt','#dir'].forEach(s=>$(s).addEventListener('input',calc));draw();
+}
+</script>
+
+</div></body></html>

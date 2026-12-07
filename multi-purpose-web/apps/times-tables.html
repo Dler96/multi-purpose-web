@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#ff9f1c;--on:#111"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Times Tables</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Times Tables</h1><div class="sub">A quick multiplication game for kids (sifir) · by SSXDE_Dler</div></div>
+<div class="card" id="setup"><h2>Pick the tables</h2><div class="seg" id="tb"></div>
+ <div class="g"><label>Questions<select id="n"><option>10</option><option selected>20</option><option>30</option></select></label><label>Mode<select id="mode"><option value="type">Type the answer</option><option value="choose">Choose the answer</option></select></label></div>
+ <div class="row"><button class="pri" id="go" style="min-height:56px;font-size:18px">Start ▶</button></div><p class="mut" id="best"></p></div>
+<div class="card" id="play" hidden style="text-align:center"><div class="mut" id="pr"></div><div class="big" id="qq" style="font-size:clamp(54px,16vw,96px);margin:10px 0"></div>
+ <form id="af" class="row" style="justify-content:center"><input id="ans" type="number" inputmode="numeric" style="max-width:180px;font-size:32px;text-align:center"><button class="pri" style="min-height:56px">OK</button></form>
+ <div id="ch" class="g" style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:360px;margin:10px auto"></div><div id="fb" style="font-size:22px;font-weight:800;min-height:1.4em"></div></div>
+<div class="card" id="done" hidden style="text-align:center"><div class="big" id="sc"></div><p id="sm" style="font-size:20px;font-weight:700"></p><div class="list" id="wrong" style="text-align:left"></div><div class="row" style="justify-content:center"><button class="pri" id="again">Play again</button></div></div>
+<script>
+{
+let S=LS.get('tt',{t:[2,3,4,5],n:'20',mode:'type',best:{}});$('#n').value=S.n;$('#mode').value=S.mode;let qs=[],i=0,ok=0,t0=0,wrong=[];
+$('#tb').innerHTML=Array.from({length:12},(_,k)=>`<button data-t="${k+1}">${k+1}</button>`).join('');
+const mark=()=>$$('#tb button').forEach(b=>b.classList.toggle('on',S.t.includes(+b.dataset.t)));mark();
+$('#tb').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=+b.dataset.t;S.t=S.t.includes(t)?S.t.filter(x=>x!==t):[...S.t,t];if(!S.t.length)S.t=[t];LS.set('tt',S);mark();best()};
+const key=()=>S.t.slice().sort((a,b)=>a-b).join(',')+'|'+S.n;function best(){const b=S.best[key()];$('#best').textContent=b?`Best for these tables: ${b.s}/${S.n} in ${b.sec}s`:''}
+const r=n=>Math.floor(Math.random()*n);
+function ask(){if(i>=qs.length)return finish();const[a,b]=qs[i];$('#pr').textContent=`Question ${i+1} of ${qs.length} · ${ok} correct`;$('#qq').textContent=`${a} × ${b}`;$('#fb').textContent='';
+ $('#af').hidden=S.mode!=='type';$('#ch').hidden=S.mode==='type';if(S.mode==='type'){$('#ans').value='';$('#ans').focus()}else{const c=a*b,set=new Set([c]);while(set.size<4){const d=c+(r(2)?1:-1)*(1+r(Math.max(3,a)));if(d>=0)set.add(d)}
+  $('#ch').innerHTML=[...set].sort(()=>Math.random()-.5).map(x=>`<button data-v="${x}" style="min-height:64px;font-size:26px">${x}</button>`).join('')}}
+function answer(v){const[a,b]=qs[i],c=a*b;if(v===c){ok++;$('#fb').innerHTML='<span class=up>✓ Betul!</span>'}else{wrong.push(`${a} × ${b} = ${c} (you said ${v})`);$('#fb').innerHTML=`<span class=dn>✗ ${a} × ${b} = ${c}</span>`}i++;setTimeout(ask,v===c?450:1300)}
+function finish(){const sec=Math.round((Date.now()-t0)/1000),k=key(),b=S.best[k];if(!b||ok>b.s||(ok===b.s&&sec<b.sec)){S.best[k]={s:ok,sec};LS.set('tt',S)}
+ $('#play').hidden=true;$('#done').hidden=false;$('#sc').textContent=`${ok} / ${qs.length}`;$('#sm').textContent=(ok===qs.length?'Perfect! 🌟':ok>=qs.length*.8?'Great job! 👏':'Keep practising! 💪')+` · ${sec} seconds`;
+ $('#wrong').innerHTML=wrong.length?'<b>Practise these:</b>'+wrong.map(w=>`<div>${esc(w)}</div>`).join(''):''}
+$('#go').onclick=()=>{S.n=$('#n').value;S.mode=$('#mode').value;LS.set('tt',S);qs=Array.from({length:+S.n},()=>[S.t[r(S.t.length)],1+r(12)]);i=0;ok=0;wrong=[];t0=Date.now();$('#setup').hidden=true;$('#done').hidden=true;$('#play').hidden=false;ask()};
+$('#af').onsubmit=e=>{e.preventDefault();if($('#ans').value!=='')answer(+$('#ans').value)};$('#ch').onclick=e=>{const b=e.target.closest('[data-v]');if(b)answer(+b.dataset.v)};
+$('#again').onclick=()=>{$('#done').hidden=true;$('#setup').hidden=false;best()};best();
+}
+</script>
+
+</div></body></html>

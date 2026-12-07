@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#edc22e;--on:#3a2f00"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2048</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>2048</h1><div class="sub">Swipe to slide the tiles. Merge equal numbers to reach 2048 · by SSXDE_Dler</div></div>
+<script src="game.js"></script>
+<style>#bd{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#bbada0;padding:10px;border-radius:12px;max-width:420px;margin:10px auto;aspect-ratio:1;touch-action:none;user-select:none}
+#bd div{border-radius:8px;display:grid;place-items:center;font:800 clamp(20px,8vw,40px) Archivo,system-ui;background:#cdc1b4;color:#776e65;transition:transform .1s}#bd .new{animation:pop .15s}@keyframes pop{from{transform:scale(.5)}}</style>
+<div class="row" style="margin-top:0;justify-content:space-between;max-width:420px;margin-inline:auto"><b id="sc" style="font-size:18px"></b><span><button id="un">Undo</button> <button class="pri" id="new">New game</button></span></div>
+<div id="bd"></div><p class="mut" style="text-align:center" id="msg">Swipe on the board or use the arrow keys.</p>
+<script>
+{
+const C={2:['#eee4da','#776e65'],4:['#ede0c8','#776e65'],8:['#f2b179','#fff'],16:['#f59563','#fff'],32:['#f67c5f','#fff'],64:['#f65e3b','#fff'],128:['#edcf72','#fff'],256:['#edcc61','#fff'],512:['#edc850','#fff'],1024:['#edc53f','#fff'],2048:['#edc22e','#fff']};
+let S=LS.get('g2048',null),prev=null,fresh=-1;
+function add(b){const e=b.map((v,i)=>v?-1:i).filter(i=>i>=0);if(!e.length)return;const i=e[G.rnd(e.length)];b[i]=Math.random()<.9?2:4;fresh=i}
+function start(){S={b:Array(16).fill(0),s:0,won:false};add(S.b);add(S.b);prev=null;draw()}
+function slide(row){const a=row.filter(Boolean);let gain=0;for(let i=0;i<a.length-1;i++)if(a[i]===a[i+1]){a[i]*=2;gain+=a[i];a.splice(i+1,1)}while(a.length<4)a.push(0);return[a,gain]}
+function move(d){const b=S.b,L=[];for(let k=0;k<4;k++){const idx=[0,1,2,3].map(j=>d==='left'?k*4+j:d==='right'?k*4+3-j:d==='up'?j*4+k:(3-j)*4+k);L.push(idx)}
+ const nb=b.slice();let g=0;L.forEach(idx=>{const[r,gain]=slide(idx.map(i=>b[i]));g+=gain;idx.forEach((i,j)=>nb[i]=r[j])});if(nb.every((v,i)=>v===b[i]))return;
+ prev={b:b.slice(),s:S.s};S.b=nb;S.s+=g;add(S.b);G.beep(g?520:300,.04,'triangle');if(!S.won&&S.b.includes(2048)){S.won=true;$('#msg').textContent='🎉 You made 2048! Keep going for a bigger tile.';G.vib([100,50,100])}
+ G.best('2048',S.s);draw();if(!canMove())$('#msg').textContent='No more moves. Game over! Tap New game.'}
+function canMove(){const b=S.b;if(b.includes(0))return true;for(let i=0;i<16;i++){if(i%4<3&&b[i]===b[i+1])return true;if(i<12&&b[i]===b[i+4])return true}return false}
+function draw(){LS.set('g2048',S);$('#sc').textContent=`Score ${S.s} · Best ${G.best('2048')}`;$('#bd').innerHTML=S.b.map((v,i)=>{const c=C[v]||['#3c3a32','#fff'];return`<div class="${i===fresh?'new':''}" style="${v?`background:${c[0]};color:${c[1]};font-size:clamp(${v>999?16:20}px,${v>999?6:8}vw,${v>999?30:40}px)`:''}">${v||''}</div>`}).join('');fresh=-1}
+G.swipe($('#bd'),d=>{if(d!=='tap')move(d)});G.keys({left:()=>move('left'),right:()=>move('right'),up:()=>move('up'),down:()=>move('down')});
+$('#new').onclick=()=>{start();$('#msg').textContent='Swipe on the board or use the arrow keys.'};$('#un').onclick=()=>{if(prev){S.b=prev.b;S.s=prev.s;prev=null;draw()}};
+if(S&&S.b)draw();else start();
+}
+</script>
+
+</div></body></html>

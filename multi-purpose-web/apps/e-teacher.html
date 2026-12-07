@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#5a189a;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E-Teacher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>E-Teacher</h1><div class="sub">Your AI tutor for study questions: explains, works through problems step by step, quizzes you and checks your answers · by SSXDE_Dler</div></div>
+<script src="rich.js"></script>
+<div class="card" id="off" hidden><b>E-Teacher needs Claude.</b> <span class="mut">Open MULTI-PURPOSE Web inside Claude (signed in) and allow it to use Claude when asked. It uses your own Claude account.</span></div>
+<div class="card"><div class="seg" id="modes"></div>
+ <div class="g"><label>Level<select id="lvl"><option value="secondary school (SPM)">Secondary (SPM)</option><option value="pre-university (STPM, matriculation, foundation, A-level)">Pre-university</option><option value="university degree" selected>University (degree)</option><option value="postgraduate">Postgraduate</option></select></label>
+ <label>Language<select id="lang"><option value="English">English</option><option value="Bahasa Melayu">Bahasa Melayu</option><option value="simple English with Malay terms in brackets">English + BM terms</option></select></label>
+ <label>Subject (optional)<input id="sub" maxlength="60" placeholder="Organic chemistry, Calculus 2…"></label></div></div>
+<div id="chat"></div>
+<div class="card" style="position:sticky;bottom:0;z-index:3"><div class="mut" id="hint" style="margin-bottom:6px"></div><textarea id="q" maxlength="500" style="min-height:90px;font-family:Archivo,system-ui" placeholder=""></textarea><div class="mut" id="lim" style="font-size:13px;margin-top:4px"></div>
+ <div class="row"><button class="pri" id="send">Ask E-Teacher</button><label class="btn" id="picL">📷 Photo of question<input id="pic" type="file" accept="image/*" hidden></label><span class="mut" id="picN"></span><button id="stop" hidden>Stop</button><button id="clear">New chat</button></div></div>
+<style>.msg{border-radius:14px;padding:12px 14px;margin-bottom:10px;max-width:100%}.msg.u{background:var(--acc);color:var(--on);margin-left:12%}.msg.a{background:var(--card);border:1px solid var(--line)}
+.msg .who{font-size:12px;font-weight:700;opacity:.7;margin-bottom:4px}.msg .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.msg .acts button{min-height:34px;padding:2px 10px;font-size:13px}
+.qz{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--field)}.qz button.opt{display:block;width:100%;text-align:left;margin:6px 0;justify-content:flex-start}.qz .ok{background:color-mix(in srgb,var(--up) 25%,var(--card));border-color:var(--up)}.qz .bad{background:color-mix(in srgb,var(--dn) 22%,var(--card));border-color:var(--dn)}</style>
+<script>
+{
+const MODES={explain:['Explain','Explain a topic simply, with examples','e.g. What is a Fourier series and why is it useful?'],
+ solve:['Step by step','Work through a problem one step at a time','Paste or photograph a question, e.g. Integrate x·e^(2x) dx'],
+ quiz:['Quiz me','Make a 5-question quiz on a topic','e.g. Thermodynamics first law'],
+ check:['Check my work','Mark your answer or essay and show how to improve','Paste the question and your answer']};
+let S=LS.get('eteach',{mode:'explain',lvl:'university degree',lang:'English',sub:''}),turns=[],ctl=null,claude=null,pic=null;
+$('#modes').innerHTML=Object.entries(MODES).map(([k,m])=>`<button data-m="${k}" title="${m[1]}">${m[0]}</button>`).join('');
+['lvl','lang','sub'].forEach(k=>{$('#'+k).value=S[k];$('#'+k).onchange=()=>{S[k]=$('#'+k).value;LS.set('eteach',S)}});
+function mode(m){S.mode=m;LS.set('eteach',S);$$('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('#hint').textContent=MODES[m][1];$('#q').placeholder=MODES[m][2]}
+$('#modes').onclick=e=>{const b=e.target.closest('[data-m]');if(b)mode(b.dataset.m)};
+const RULES=()=>`You are E-Teacher, a patient, encouraging tutor for a ${S.lvl} student${S.sub?` studying ${S.sub}`:''}. Answer in ${S.lang}.
+Teach for understanding: explain the idea, show each step with the reason for it, and end with a one-line check-your-understanding question when it helps.
+Use Markdown headings, bullet points and **bold** key terms. Write all mathematics in LaTeX between $...$ (inline) or $$...$$ (display). If the student asks you to just give answers to graded work, still show the method so they learn. If something is outside what you know reliably, say so.
+${rich.rules()}`;
+const TASK={explain:q=>`Explain this clearly at the right level, with an example or analogy:\n\n${q}`,
+ solve:q=>`Solve this step by step. Number the steps, explain why each step is done, and box or bold the final answer. Then give one similar practice question (without the answer).\n\n${q}`,
+ check:q=>`The student wants feedback on their work below. Say what is correct, point out each mistake and why, give a fair mark out of 10 with a short reason, and show how to improve. Be kind and specific.\n\n${q}`};
+function bubble(role,html,extra=''){const d=document.createElement('div');d.className='msg '+(role==='user'?'u':'a');d.innerHTML=`<div class=who>${role==='user'?'You':'E-Teacher'}</div><div class=md>${html}</div>${extra}`;$('#chat').appendChild(d);return d}
+function busy(on){$('#send').disabled=on;$('#stop').hidden=!on}
+function lim(){const Q=rich.quota();$('#lim').textContent=`${$('#q').value.length} / ${rich.POLICY.maxQuestion} characters · ${Q.left} of ${rich.POLICY.dailyQuestions} questions left today on this device`;return Q}
+async function ask(){const q=$('#q').value.trim();if(!q&&!pic)return;if(!claude){$('#off').hidden=false;return}
+ const blocked=rich.guard(q);if(blocked){bubble('assistant',`<p>${esc(blocked)}</p>`);return}const Q=lim();if(!Q.left){bubble('assistant','<p>You have used today\'s questions. Come back tomorrow, or review your notes and flashcards meanwhile.</p>');return}Q.take();lim();
+ const m=S.mode;bubble('user',rich.md(q||'(photo)')+(pic?`<div class=mut>📷 ${esc(pic.name)}</div>`:''));$('#q').value='';const img=pic;pic=null;$('#picN').textContent='';$('#pic').value='';
+ if(m==='quiz')return quiz(q);
+ const content=TASK[m](q||'The question is in the attached photo.');turns.push({role:'user',content});const b=bubble('assistant','<span class=mut>Thinking…</span>');const body=b.querySelector('.md');
+ busy(true);ctl=new AbortController();
+ try{const opt={cache:false,signal:ctl.signal,onText:({text})=>{body.innerHTML=rich.md(rich.clean(text))}};if(img)opt.images=img;
+  const r=await claude([{role:'user',content:RULES()},...turns.slice(-12)],opt);const ct=rich.clean(r.text);turns.push({role:'assistant',content:ct});body.innerHTML=rich.md(ct)+(r.truncated?'<p class=mut>(Answer was cut short. Ask for the rest.)</p>':'');
+  b.insertAdjacentHTML('beforeend',`<div class=acts><button data-f="Explain that more simply, like I'm new to the topic.">Simpler please</button><button data-f="Give me one more worked example.">Another example</button><button data-f="Give me 3 short practice questions on this, with answers at the end.">Practice questions</button><button data-cp>Copy</button></div>`)}
+ catch(e){body.innerHTML=(e.text?rich.md(e.text):'')+(e.code==='cancelled'?'<p class=mut>Stopped.</p>':`<p class=dn>${esc(rich.errText(e))}</p>`);if(e.code==='not_granted'||e.code==='sampling_disabled')$('#off').hidden=false;turns.pop()}
+ finally{busy(false)}rich.typeset(b);b.scrollIntoView({behavior:'smooth',block:'start'})}
+async function quiz(topic){const b=bubble('assistant','<span class=mut>Writing your quiz…</span>');busy(true);ctl=new AbortController();
+ try{const Q=await claude.json(`${RULES()}\n\nWrite a 5-question multiple-choice quiz on: ${topic}${S.sub?` (subject: ${S.sub})`:''}. Mix easy and harder questions.
+Reply with only a JSON array: [{"q":"question (LaTeX allowed in $...$)","options":["A","B","C","D"],"answer":0,"why":"one-sentence explanation"}]`,{signal:ctl.signal,cache:false});
+  if(!Array.isArray(Q)||!Q.length)throw{code:'invalid_json'};let score=0,done=0;
+  b.querySelector('.md').innerHTML=`<h3 class=mdh>Quiz: ${esc(topic)}</h3>`+Q.map((x,i)=>`<div class=qz data-i="${i}"><b>${i+1}. ${esc(x.q)}</b>${(x.options||[]).map((o,j)=>`<button class=opt data-j="${j}">${'ABCD'[j]}. ${esc(o)}</button>`).join('')}<div class=why hidden></div></div>`).join('')+'<p id=qs class=mut></p>';
+  b.addEventListener('click',e=>{const o=e.target.closest('.opt');if(!o)return;const box=o.closest('.qz');if(box.dataset.done)return;box.dataset.done=1;const x=Q[+box.dataset.i],j=+o.dataset.j,ok=j===+x.answer;
+   if(ok)score++;done++;o.classList.add(ok?'ok':'bad');box.querySelectorAll('.opt')[+x.answer]?.classList.add('ok');const w=box.querySelector('.why');w.hidden=false;w.innerHTML=`<p>${ok?'✓ Correct.':'✗ Not quite.'} ${esc(x.why||'')}</p>`;rich.typeset(w);
+   if(done===Q.length)b.querySelector('#qs').textContent=`Score: ${score} / ${Q.length}. ${score===Q.length?'Excellent! 🌟':'Ask E-Teacher to explain the ones you missed.'}`});
+  turns.push({role:'user',content:`Quiz me on ${topic}`},{role:'assistant',content:'(Quiz given: '+Q.map(x=>x.q).join(' | ')+')'})}
+ catch(e){b.querySelector('.md').innerHTML=`<p class=dn>${esc(rich.errText(e))}</p>`}finally{busy(false)}rich.typeset(b)}
+$('#chat').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){$('#q').value=f.dataset.f;const m=S.mode;if(m==='quiz')mode('explain');ask()}const c=e.target.closest('[data-cp]');if(c)copyText(c.closest('.msg').querySelector('.md').innerText,c)});
+$('#send').onclick=ask;$('#q').oninput=lim;$('#q').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))ask()};$('#stop').onclick=()=>ctl&&ctl.abort();
+$('#clear').onclick=()=>{turns=[];$('#chat').innerHTML=''};
+$('#pic').onchange=()=>{pic=$('#pic').files[0]||null;$('#picN').textContent=pic?pic.name:''};
+if(!MODES[S.mode])S.mode='explain';mode(S.mode);lim();rich.loadKatex();
+(async()=>{claude=await rich.claude();if(!claude){$('#off').hidden=false;$('#send').disabled=true;return}try{const lim=await claude.limits();if(!lim.images)$('#picL').hidden=true}catch(e){$('#picL').hidden=true}})();
+}
+</script>
+
+</div></body></html>

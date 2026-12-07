@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#7209b7;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exam Countdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Exam Countdown</h1><div class="sub">Every exam counted down, with how many study days are left · by SSXDE_Dler</div></div>
+<div id="kitStatus"></div>
+<div class="card res" id="hero"><div class="mut" id="hL">Next exam</div><div class="big" id="hN"></div><div style="font-size:22px;font-weight:800" id="hS"></div><div class="mut" id="hD"></div></div>
+<div class="card"><div class="list" id="list"></div></div>
+<div class="card"><h2>Add an exam</h2><form id="f" class="g" style="align-items:end"><label>Subject / paper<input id="su" required maxlength="60"></label><label>Date<input id="dd" type="date" required></label><label>Time<input id="tt" type="time" value="09:00"></label><label>Venue / seat<input id="vn" maxlength="40"></label><button class="pri">Add</button></form>
+ <label style="margin-top:12px;max-width:260px">Study hours you can do per day<input id="hpd" type="number" inputmode="decimal" step="0.5" min="0"></label></div>
+<style>.ex b.n{font:800 30px Archivo,system-ui;min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}.ex.past{opacity:.5}</style>
+<script>
+{
+let S,save;
+const when=e=>new Date(e.dd+'T'+(e.tt||'09:00'));
+function render(){$('#hpd').value=S.hpd??2;const now=Date.now(),L=S.e.slice().sort((a,b)=>when(a)-when(b)),up=L.filter(e=>when(e)>now),nx=up[0];
+ if(nx){const ms=when(nx)-now,d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24;$('#hN').innerHTML=d?`${d}<small>days</small> ${h}<small>h</small>`:`${h}<small>h</small> ${Math.floor(ms/6e4)%60}<small>min</small>`;
+  $('#hS').textContent=nx.su;$('#hD').textContent=`${when(nx).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}${nx.vn?' · '+nx.vn:''} · about ${Math.round(d*(+S.hpd||0))} study hours before it`}
+ else{$('#hN').textContent='—';$('#hS').textContent=S.e.length?'All exams done 🎉':'Add your exams below';$('#hD').textContent=''}
+ $('#list').innerHTML=L.map(e=>{const ms=when(e)-now,d=Math.ceil(ms/864e5),past=ms<0;return`<div class="ex ${past?'past':''}" data-id="${e.id}"><b class="n ${!past&&d<=7?'dn':''}">${past?'✓':d}</b><span class=grow><b>${esc(e.su)}</b><br><span class=mut>${when(e).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${e.vn?' · '+esc(e.vn):''}${past?'':` · ${d===1?'1 day':d+' days'} left`}</span></span><button data-x aria-label="Delete">✕</button></div>`}).join('')||'<p class=mut>No exams added yet.</p>'}
+function commit(){save(S);render()}
+$('#f').onsubmit=e=>{e.preventDefault();S.e.push({id:uid(),su:$('#su').value.trim(),dd:$('#dd').value,tt:$('#tt').value,vn:$('#vn').value.trim()});$('#su').value='';$('#vn').value='';commit()};
+$('#list').onclick=e=>{const r=e.target.closest('[data-id]');if(r&&e.target.closest('[data-x]')){S.e=S.e.filter(x=>x.id!==r.dataset.id);commit()}};
+$('#hpd').oninput=()=>{S.hpd=num($('#hpd').value);commit()};
+(async()=>{const c=await cloud('exams',null);save=c.save;S=c.data||{e:[],hpd:2};render();setInterval(render,30000)})();
+}
+</script>
+
+</div></body></html>

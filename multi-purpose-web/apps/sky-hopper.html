@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#219ebc;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sky Hopper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Sky Hopper</h1><div class="sub">Tap to flap through the gaps. How far can you fly? · by SSXDE_Dler</div></div>
+<script src="game.js"></script>
+<div class="row" style="margin-top:0;justify-content:space-between"><b id="sc" style="font-size:20px"></b><button id="mu"></button></div>
+<div id="box" style="margin-top:8px"></div><p class="mut" style="text-align:center">Tap the screen (or press Space) to flap.</p>
+<script>
+{
+const W=360,H=560,cv=G.canvas($('#box'),W,H),x=cv.x;let b,pipes,score,state='ready',t=0,clouds=[];
+for(let i=0;i<5;i++)clouds.push({x:G.rnd(W),y:40+G.rnd(240),s:.5+Math.random()});
+function reset(){b={y:H/2,v:0};pipes=[];score=0;t=0;state='ready';hud()}
+function hud(){$('#sc').textContent=`Score ${score} · Best ${G.best('hopper')}`}
+function flap(){if(state==='over'){reset();return}if(state==='ready')state='play';b.v=-300;G.beep(700,.05,'triangle')}
+cv.c.addEventListener('pointerdown',e=>{e.preventDefault();flap()});G.keys({space:flap,up:flap});
+G.loop(dt=>{if(state==='play'){t+=dt;b.v+=900*dt;b.y+=b.v*dt;if(!pipes.length||pipes[pipes.length-1].x<W-200)pipes.push({x:W+30,g:120+G.rnd(H-330),p:false});
+  pipes.forEach(p=>{p.x-=140*dt;if(!p.p&&p.x+30<80){p.p=true;score++;G.beep(990,.05);hud()}});pipes=pipes.filter(p=>p.x>-70);
+  const hitP=pipes.some(p=>80+14>p.x&&80-14<p.x+60&&(b.y-14<p.g||b.y+14>p.g+150));if(b.y>H-60||b.y<0||hitP){state='over';G.beep(140,.4,'sawtooth');G.vib(200);G.best('hopper',score);hud()}}
+ else if(state==='ready'){t+=dt;b.y=H/2+Math.sin(t*4)*10}
+ x.fillStyle='#8ecae6';x.fillRect(0,0,W,H);x.fillStyle='rgba(255,255,255,.8)';clouds.forEach(c=>{c.x-=12*c.s*dt;if(c.x<-80)c.x=W+40;x.beginPath();x.ellipse(c.x,c.y,40*c.s,16*c.s,0,0,7);x.fill()});
+ pipes.forEach(p=>{x.fillStyle='#2b9348';x.fillRect(p.x,0,60,p.g);x.fillRect(p.x,p.g+150,60,H);x.fillStyle='#55a630';x.fillRect(p.x-4,p.g-20,68,20);x.fillRect(p.x-4,p.g+150,68,20)});
+ x.fillStyle='#bc6c25';x.fillRect(0,H-60,W,60);x.fillStyle='#dda15e';x.fillRect(0,H-60,W,10);
+ x.save();x.translate(80,b.y);x.rotate(Math.max(-.5,Math.min(1.2,b.v/500)));x.fillStyle='#ffb703';x.beginPath();x.ellipse(0,0,17,14,0,0,7);x.fill();x.fillStyle='#fb8500';x.beginPath();x.moveTo(14,-2);x.lineTo(26,3);x.lineTo(14,7);x.fill();
+ x.fillStyle='#fff';x.beginPath();x.arc(6,-5,5,0,7);x.fill();x.fillStyle='#000';x.beginPath();x.arc(8,-5,2.4,0,7);x.fill();x.fillStyle='#ffd166';x.beginPath();x.ellipse(-6,3,9,5,-.4+Math.sin(t*20)*.4,0,7);x.fill();x.restore();
+ x.fillStyle='#fff';x.textAlign='center';x.font='bold 48px Archivo,sans-serif';x.strokeStyle='#023047';x.lineWidth=5;
+ if(state==='play'){x.strokeText(score,W/2,80);x.fillText(score,W/2,80)}if(state==='ready'){x.font='bold 28px Archivo,sans-serif';x.strokeText('Tap to start',W/2,H/2-60);x.fillText('Tap to start',W/2,H/2-60)}
+ if(state==='over'){x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.font='bold 36px Archivo,sans-serif';x.fillText('Game over',W/2,H/2-30);x.font='22px Archivo,sans-serif';x.fillText(`Score ${score} · Best ${G.best('hopper')}`,W/2,H/2+10);x.fillText('Tap to try again',W/2,H/2+50)}});
+G.muteBtn($('#mu'));reset();
+}
+</script>
+
+</div></body></html>

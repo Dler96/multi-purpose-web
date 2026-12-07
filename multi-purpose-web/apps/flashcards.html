@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#06d6a0;--on:#03261b"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Flashcards</h1><div class="sub">Make your own cards and study them: exams, languages, anything · by SSXDE_Dler</div></div>
+<div id="kitStatus"></div>
+<div class="card"><div class="row" style="margin-top:0"><select id="deck" style="width:auto;min-width:180px" aria-label="Deck"></select><button id="nd">+ New deck</button><button id="dd">Delete deck</button></div>
+ <div id="ndf" class="row" hidden><input id="ndn" placeholder="Deck name" maxlength="40" style="flex:1"><button class="pri" id="ndo">Create</button></div></div>
+<div class="seg" id="tabs"><button data-t="study">Study</button><button data-t="edit">Edit cards</button></div>
+<div data-p="study"><div class="card" style="text-align:center"><div class="mut" id="prog"></div>
+ <button id="card" style="width:100%;min-height:240px;font:800 clamp(22px,6vw,34px)/1.3 Archivo,system-ui;margin:10px 0;white-space:pre-wrap;border-radius:16px;border:2px solid var(--acc)"></button>
+ <div class="row" style="justify-content:center"><button id="again">✗ Again</button><button class="pri" id="know">✓ I know it</button><button id="shuf">Shuffle</button><button id="rst">Restart</button></div><p class="mut">Tap the card to flip it.</p></div></div>
+<div data-p="edit" hidden><div class="card"><form id="af" class="g" style="align-items:end"><label>Front (question)<input id="fr" maxlength="200" required></label><label>Back (answer)<input id="bk" maxlength="300" required></label><button class="pri">Add card</button></form>
+ <details style="margin-top:12px"><summary>Add many at once</summary><textarea id="bulk" placeholder="One card per line: front - back"></textarea><button id="bulkGo" style="margin-top:6px">Add these</button></details>
+ <div class="list" id="cards" style="margin-top:10px"></div></div></div>
+<script>
+{
+let S,save,q=[],flip=false,tab='study';
+const D=()=>S.decks.find(d=>d.id===S.cur)||S.decks[0];
+function decks(){$('#deck').innerHTML=S.decks.map(d=>`<option value="${d.id}">${esc(d.n)} (${d.c.length})</option>`).join('');$('#deck').value=D().id}
+function restart(){q=D().c.map((_,i)=>i);flip=false;show()}
+function show(){const d=D();$('#prog').textContent=d.c.length?`${d.c.length-q.length} of ${d.c.length} learned`:'';
+ if(!d.c.length){$('#card').textContent='No cards yet. Add some in Edit cards.';return}if(!q.length){$('#card').textContent='🎉 All done! Tap Restart to go again.';return}
+ const c=d.c[q[0]];$('#card').textContent=flip?c.b:c.f;$('#card').style.background=flip?'color-mix(in srgb,var(--acc) 15%,var(--card))':''}
+function cards(){$('#cards').innerHTML=D().c.map((c,i)=>`<div data-i="${i}"><span class=grow><b>${esc(c.f)}</b><br><span class=mut>${esc(c.b)}</span></span><button data-del>✕</button></div>`).join('')||'<p class=mut>No cards in this deck yet.</p>'}
+function all(){decks();cards();restart()}
+function setTab(t){tab=t;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);if(t==='study')restart()}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t)};
+$('#card').onclick=()=>{flip=!flip;show()};$('#know').onclick=()=>{q.shift();flip=false;show()};$('#again').onclick=()=>{if(q.length){q.push(q.shift());flip=false;show()}};
+$('#shuf').onclick=()=>{for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}flip=false;show()};$('#rst').onclick=restart;
+$('#af').onsubmit=e=>{e.preventDefault();D().c.push({f:$('#fr').value.trim(),b:$('#bk').value.trim()});$('#fr').value='';$('#bk').value='';save(S);decks();cards();$('#fr').focus()};
+$('#bulkGo').onclick=()=>{$('#bulk').value.split('\n').map(l=>l.split(/\s+[-–:]\s+|\t/)).filter(p=>p.length>=2&&p[0].trim()).forEach(p=>D().c.push({f:p[0].trim(),b:p.slice(1).join(' - ').trim()}));$('#bulk').value='';save(S);decks();cards()};
+$('#cards').onclick=e=>{if(e.target.closest('[data-del]')){D().c.splice(+e.target.closest('[data-i]').dataset.i,1);save(S);decks();cards()}};
+$('#deck').onchange=()=>{S.cur=$('#deck').value;save(S);all()};$('#nd').onclick=()=>{$('#ndf').hidden=false;$('#ndn').focus()};
+$('#ndo').onclick=()=>{const n=$('#ndn').value.trim();if(!n)return;const d={id:uid(),n,c:[]};S.decks.push(d);S.cur=d.id;$('#ndn').value='';$('#ndf').hidden=true;save(S);all();setTab('edit')};
+$('#dd').onclick=()=>{const b=$('#dd');if(S.decks.length<2)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete deck'},3000);return}
+ S.decks=S.decks.filter(d=>d.id!==S.cur);S.cur=S.decks[0].id;delete b.dataset.sure;b.textContent='Delete deck';save(S);all()};
+(async()=>{const c=await cloud('flashcards',null);save=c.save;S=c.data||{decks:[{id:'d1',n:'Bahasa Inggeris',c:[{f:'Rajin',b:'Hardworking'},{f:'Gembira',b:'Happy'},{f:'Perpustakaan',b:'Library'}]}],cur:'d1'};all();setTab('study')})();
+}
+</script>
+
+</div></body></html>

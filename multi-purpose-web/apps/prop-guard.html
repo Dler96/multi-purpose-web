@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prop Guard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a risk desk's rule sheet, exact and calm
+   IDEA: a train timetable board: the next number you must obey, huge
+   PICTURE: the live lot size + an equity rail from max-loss floor to target
+   COLOUR and TYPE: white, black, signal red for limits, one grey; Archivo wide
+   LAYOUT: inputs column left, result board right; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--red:#e4002b;--ok:light-dark(#0a7a3d,#3ccf7a);--field:light-dark(#f5f5f5,#1a1a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>try{const P=window.parent&&window.parent!==window?window.parent.document.documentElement:null;if(P){const sync=()=>{const t=P.dataset.theme;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};sync();new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['data-theme']})}}catch(e){}</script></head><body>
+<style>
+header{border-top:8px solid var(--ink);padding:22px max(5vw,16px) 8px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{margin:0;font:800 clamp(30px,5vw,44px)/1.05 Archivo,system-ui,sans-serif;font-stretch:112%;letter-spacing:-.01em}
+.by{color:var(--mut);font-size:14px}
+</style>
+<header><h1>Prop Guard</h1><span class="by">Lot size &amp; daily-loss guard for prop accounts · by SSXDE_Dler</span></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(18px,3vw,40px);padding:12px max(5vw,16px) 40px;max-width:1240px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.board{order:-1}}
+fieldset{border:0;border-top:2px solid var(--ink);margin:0 0 18px;padding:10px 0 0}
+legend{font-weight:800;font-stretch:112%;padding:0 8px 0 0;font-size:17px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+label{display:block;font-size:13px;color:var(--mut)}
+input,select{display:block;width:100%;margin-top:3px;font:16px Archivo,system-ui;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:10px;min-height:44px}
+input:focus,select:focus{outline:2px solid var(--ink);outline-offset:1px}
+.seg{display:flex;gap:0;margin-top:3px}.seg button{flex:1;min-height:44px;font:600 15px Archivo,system-ui,sans-serif;background:var(--field);color:var(--ink);border:1px solid var(--line);cursor:pointer}
+.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+</style>
+<div class="main">
+<form id="form" autocomplete="off">
+ <fieldset><legend>Account rules</legend><div class="f">
+  <label style="grid-column:1/-1">Preset<select id="preset"></select></label>
+  <label>Account size ($)<input id="size" type="number" inputmode="decimal" step="any"></label>
+  <label>Profit target (%)<input id="target" type="number" inputmode="decimal" step="any"></label>
+  <label>Daily loss limit (%)<input id="daily" type="number" inputmode="decimal" step="any"></label>
+  <label>Max loss (%)<input id="maxloss" type="number" inputmode="decimal" step="any"></label>
+  <label>Daily limit measured from<select id="dbase"><option value="day">Today's starting balance/equity</option><option value="init">Initial account size</option></select></label>
+  <label>Max loss type<select id="mtype"><option value="static">Static (from account size)</option><option value="trail">Trailing (from highest equity)</option></select></label>
+ </div></fieldset>
+ <fieldset><legend>Today</legend><div class="f">
+  <label>Balance/equity at day start ($)<input id="dstart" type="number" inputmode="decimal" step="any"></label>
+  <label>Current equity ($)<input id="equity" type="number" inputmode="decimal" step="any"></label>
+  <label id="peakL">Highest equity so far ($)<input id="peak" type="number" inputmode="decimal" step="any"></label>
+  <label>Safety buffer (%)<input id="buffer" type="number" inputmode="decimal" step="any" title="Stop this % of the account before the real limit"></label>
+ </div><p class="hint">The buffer keeps you away from the exact breach line (spread, slippage, swap).</p></fieldset>
+ <fieldset><legend>Next trade</legend><div class="f">
+  <label>Instrument<select id="sym"></select></label>
+  <label id="cvL">$ per 1.0 price move per 1 lot<input id="cv" type="number" inputmode="decimal" step="any"></label>
+  <label style="grid-column:1/-1">Risk per trade<span class="seg" id="rmode"><button type="button" data-v="pct">% of account</button><button type="button" data-v="usd">$ amount</button></span></label>
+  <label id="riskL">Risk (%)<input id="risk" type="number" inputmode="decimal" step="any"></label>
+  <label>Stop-loss distance<input id="sl" type="number" inputmode="decimal" step="any"></label>
+  <label>SL unit<select id="slu"><option value="price">Price ($ move)</option><option value="pip">Pips</option><option value="point">Points</option></select></label>
+  <label>Lot step<select id="step"><option>0.01</option><option>0.1</option><option>1</option></select></label>
+ </div><p class="hint" id="pipnote"></p></fieldset>
+</form>
+
+<style>
+.board{position:sticky;top:12px;align-self:start}
+@media(max-width:860px){.board{position:static}}
+.big{border-top:8px solid var(--ink);padding-top:10px}
+.lab{font-size:13px;color:var(--mut)}
+.lot{font:800 clamp(64px,13vw,128px)/1 Archivo,system-ui,sans-serif;font-stretch:118%;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0 2px}
+.lot small{font-size:.28em;font-weight:600;letter-spacing:0;margin-left:8px;color:var(--mut)}
+.warn{background:var(--red);color:#fff;padding:10px 12px;font-weight:700;margin:10px 0;border-radius:4px}
+.ok{color:var(--ok);font-weight:700}
+.rows{margin-top:14px;border-top:2px solid var(--ink)}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.r b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:18px}.r .red{color:var(--red)}
+.rail{position:relative;height:96px;margin:26px 0 8px}
+.rail .bar{position:absolute;left:0;right:0;top:40px;height:14px;background:var(--line)}
+.rail .zone{position:absolute;top:40px;height:14px;background:var(--red)}
+.rail .tick{position:absolute;top:30px;width:2px;height:34px;background:var(--ink)}
+.rail{margin-inline:28px}.rail .tl{position:absolute;font-size:12px;white-space:nowrap;transform:translateX(-50%)}
+.rail .tl.t{top:6px}.rail .tl.b{top:68px;color:var(--mut)}
+.rail .me{position:absolute;top:34px;width:16px;height:26px;margin-left:-8px;background:var(--ink);border:3px solid var(--bg)}
+</style>
+<section class="board" aria-live="polite">
+ <div class="big"><div class="lab">Lot size for this trade</div><div class="lot" id="lot">0.00<small>lots</small></div>
+  <div id="sub" class="lab"></div><div id="alert"></div></div>
+ <div class="rail" id="rail"></div>
+ <div class="rows" id="rows"></div>
+ <p class="hint">Rules differ between prop firms: check yours. This is a calculator, not financial advice. Your inputs stay in this browser.</p>
+</section>
+</div>
+
+<script>
+{
+const PRESETS={
+ custom:{n:'Custom'},
+ p1:{n:'2-step challenge · Phase 1 (10% / 5% / 10%)',target:10,daily:5,maxloss:10,dbase:'day',mtype:'static'},
+ p2:{n:'2-step challenge · Phase 2 (5% / 5% / 10%)',target:5,daily:5,maxloss:10,dbase:'day',mtype:'static'},
+ one:{n:'1-step challenge (10% / 3% / 6% trailing)',target:10,daily:3,maxloss:6,dbase:'day',mtype:'trail'},
+ funded:{n:'Funded account (no target, 5% / 10%)',target:0,daily:5,maxloss:10,dbase:'day',mtype:'static'}};
+const SYMS={XAUUSD:{cv:100,pip:.1,point:.01},XAGUSD:{cv:5000,pip:.01,point:.001},EURUSD:{cv:100000,pip:.0001,point:.00001},
+ GBPUSD:{cv:100000,pip:.0001,point:.00001},AUDUSD:{cv:100000,pip:.0001,point:.00001},US30:{cv:1,pip:1,point:.1},NAS100:{cv:1,pip:1,point:.1},
+ BTCUSD:{cv:1,pip:1,point:.01},Custom:{cv:1,pip:1,point:.1}};
+const D={preset:'p1',size:10000,target:10,daily:5,maxloss:10,dbase:'day',mtype:'static',dstart:10000,equity:9860,peak:10000,buffer:0.5,
+ sym:'XAUUSD',cv:100,rmode:'pct',risk:0.5,sl:5,slu:'price',step:'0.01'};
+const $=id=>document.getElementById(id);
+const money=v=>(v<0?'−$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let S={...D};try{S={...D,...JSON.parse(localStorage.getItem('propguard')||'{}')}}catch(e){}
+$('preset').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.n}</option>`).join('');
+$('sym').innerHTML=Object.keys(SYMS).map(k=>`<option>${k}</option>`).join('');
+const fields=['preset','size','target','daily','maxloss','dbase','mtype','dstart','equity','peak','buffer','sym','cv','risk','sl','slu','step'];
+fields.forEach(k=>{$(k).value=S[k]});
+function setMode(m){S.rmode=m;document.querySelectorAll('#rmode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+ $('riskL').firstChild.textContent=m==='pct'?'Risk (%)':'Risk ($)'}
+setMode(S.rmode);
+document.querySelectorAll('#rmode button').forEach(b=>b.onclick=()=>{const old=S.rmode;if(old===b.dataset.v)return;
+ const size=+S.size||0;S.risk=b.dataset.v==='usd'?+(size*S.risk/100).toFixed(2):+(S.risk/size*100).toFixed(3);$('risk').value=S.risk;setMode(b.dataset.v);calc()});
+$('form').addEventListener('input',e=>{const k=e.target.id;if(!fields.includes(k))return;
+ S[k]=e.target.type==='number'?parseFloat(e.target.value):e.target.value;
+ if(k==='preset'&&PRESETS[S.preset].daily!==undefined){const p=PRESETS[S.preset];['target','daily','maxloss','dbase','mtype'].forEach(x=>{S[x]=p[x];$(x).value=p[x]})}
+ else if(['target','daily','maxloss','dbase','mtype'].includes(k)){S.preset='custom';$('preset').value='custom'}
+ if(k==='sym'){S.cv=SYMS[S.sym].cv;$('cv').value=S.cv}
+ if(k==='size'&&!S.dstart){S.dstart=S.size;$('dstart').value=S.size}
+ calc()});
+$('form').addEventListener('submit',e=>e.preventDefault());
+
+function calc(){
+ try{localStorage.setItem('propguard',JSON.stringify(S))}catch(e){}
+ const n=k=>Number.isFinite(+S[k])?+S[k]:0;
+ const size=n('size'),eq=n('equity'),ds=n('dstart')||size,peak=Math.max(n('peak'),eq,size);
+ $('peakL').style.display=S.mtype==='trail'?'':'none';
+ const dailyFloor=(S.dbase==='init'?size:ds)-size*n('daily')/100;
+ const maxFloor=(S.mtype==='trail'?peak:size)-size*n('maxloss')/100;
+ const floor=Math.max(dailyFloor,maxFloor),bindDaily=dailyFloor>=maxFloor;
+ const buf=size*n('buffer')/100,room=eq-floor-buf;
+ const sy=SYMS[S.sym]||SYMS.Custom,unit=S.slu==='pip'?sy.pip:S.slu==='point'?sy.point:1;
+ const slPrice=n('sl')*unit,cv=n('cv');
+ $('pipnote').textContent=`${S.sym}: 1 pip = ${sy.pip} · 1 point = ${sy.point} price · SL = ${+slPrice.toFixed(6)} price move. Contract sizes vary by broker for indices and crypto: check yours.`;
+ let riskUsd=S.rmode==='pct'?size*n('risk')/100:n('risk');
+ const capped=riskUsd>room&&room>0; if(capped)riskUsd=room; if(room<=0)riskUsd=0;
+ const perLot=slPrice*cv, step=+S.step;
+ let lots=perLot>0&&riskUsd>0?Math.floor(riskUsd/perLot/step+1e-9)*step:0;
+ const realRisk=lots*perLot;
+ $('lot').innerHTML=`${lots.toFixed(step<1?(step<.1?2:1):0)}<small>lots</small>`;
+ $('sub').textContent=perLot>0?`Risking ${money(realRisk)} (${(realRisk/size*100||0).toFixed(2)}% of account) · ${money(perLot)} per lot at this stop`:'Enter a stop-loss distance';
+ let a='';
+ if(eq<=floor)a=`<div class="warn">Limit reached: equity is at or below the ${bindDaily?'daily':'max'} loss line. Stop trading${bindDaily?' today':''}.</div>`;
+ else if(room<=0)a=`<div class="warn">Inside the safety buffer. Stop for ${bindDaily?'today':'now'}.</div>`;
+ else if(capped)a=`<div class="warn">Risk cut to fit the room left (${money(room)}).</div>`;
+ else if(lots===0&&perLot>0)a=`<div class="warn">Risk too small for the minimum lot at this stop. Widen the risk or tighten the stop.</div>`;
+ $('alert').innerHTML=a;
+ const tgt=size*(1+n('target')/100),trades=realRisk>0?Math.floor(Math.max(room,0)/realRisk):0;
+ const rows=[['Room left before the limit',money(Math.max(room,0)),room<=0],
+  [`Full-size losses you can still take${bindDaily?' today':''}`,trades,trades<2],
+  ['Daily loss line (equity must stay above)',money(dailyFloor),bindDaily],
+  ['Max loss line',money(maxFloor),!bindDaily],
+  ['Today so far',money(eq-ds),eq<ds]];
+ if(n('target')>0)rows.push(['Profit target',`${money(tgt)} · ${money(Math.max(tgt-eq,0))} to go`,false]);
+ $('rows').innerHTML=rows.map(([l,v,r])=>`<div class="r"><span>${l}</span><b class="${r?'red':''}">${v}</b></div>`).join('');
+ // rail
+ const lo=Math.min(maxFloor,eq)-size*.01,hi=Math.max(n('target')>0?tgt:size*1.02,eq,ds)+size*.005,x=v=>((v-lo)/(hi-lo)*100).toFixed(2)+'%';
+ const t=(v,l,c)=>`<div class="tick" style="left:${x(v)}"></div><div class="tl ${c}" style="left:${x(v)}">${l}</div>`;
+ $('rail').innerHTML=`<div class="bar"></div><div class="zone" style="left:0;width:${x(floor)}"></div>`+
+  t(maxFloor,'Max loss','b')+(Math.abs(dailyFloor-maxFloor)>size*.004?t(dailyFloor,'Daily','b'):'')+(n('target')>0?t(tgt,'Target','b'):'')+
+  `<div class="me" style="left:${x(eq)}"></div><div class="tl t" style="left:${x(eq)}"><b>Now ${money(eq)}</b></div>`;
+}
+calc();
+}
+</script>
+</body></html>

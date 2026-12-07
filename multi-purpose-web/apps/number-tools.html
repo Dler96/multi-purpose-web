@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#6a040f;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Number Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Number Tools</h1><div class="sub">Primes, factors, HCF and LCM, factorials, permutations and combinations · by SSXDE_Dler</div></div>
+<div class="cols"><div class="card"><h2>About a number</h2><label>Whole number<input id="n" type="number" inputmode="numeric" value="360"></label><div class="kv" id="nk"></div></div>
+<div class="card"><h2>HCF & LCM</h2><label>Numbers (comma separated)<input id="hl" value="12, 18, 30"></label><div class="kv" id="hk"></div>
+ <h2 style="margin-top:16px">Permutations & combinations</h2><div class="g"><label>n<input id="pn" type="number" inputmode="numeric" value="10"></label><label>r<input id="pr" type="number" inputmode="numeric" value="3"></label></div><div class="kv" id="pk"></div></div></div>
+<script>
+{
+const B=v=>{try{return BigInt(v)}catch(e){return null}};const fact=n=>{let r=1n;for(let i=2n;i<=n;i++)r*=i;return r};
+const grp=x=>x.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');
+function factorize(n){const f=[];let x=n;for(let p=2;p*p<=x;p++)while(x%p===0){f.push(p);x/=p}if(x>1)f.push(x);return f}
+function one(){const n=Math.trunc(num($('#n').value));if(!n||Math.abs(n)>1e13){$('#nk').innerHTML='<span>Enter a whole number up to 10 trillion</span><b></b>';return}const a=Math.abs(n);
+ const pf=a>1?factorize(a):[],cnt={};pf.forEach(p=>cnt[p]=(cnt[p]||0)+1);const pfs=Object.entries(cnt).map(([p,e])=>e>1?`${p}^${e}`:p).join(' × ');
+ const divs=[];for(let i=1;i*i<=a&&divs.length<400;i++)if(a%i===0){divs.push(i);if(i*i!==a)divs.push(a/i)}divs.sort((x,y)=>x-y);const sq=Math.sqrt(a),cb=Math.cbrt(a);
+ $('#nk').innerHTML=[['Prime?',a<2?'No':pf.length===1?'Yes ✓':'No'],['Prime factors',pfs||'—'],['Number of factors',divs.length],['Factors',divs.length>60?divs.slice(0,60).join(', ')+' …':divs.join(', ')],['Even / odd',a%2?'Odd':'Even'],
+  ['Square root',Number.isInteger(sq)?sq+' (perfect square)':sq.toFixed(6)],['Cube root',Math.abs(cb-Math.round(cb))<1e-9?Math.round(cb)+' (perfect cube)':cb.toFixed(6)],['Square',grp(B(n)*B(n))],['Factorial n!',a<=1000?(s=>s.length>60?s.slice(0,30)+'… ('+s.length+' digits)':grp(s))(fact(B(a)).toString()):'Too big']]
+  .map(([k,v])=>`<span>${k}</span><b style="white-space:normal;overflow-wrap:anywhere;text-align:right">${v}</b>`).join('')}
+const g2=(a,b)=>{while(b)[a,b]=[b,a%b];return a};
+function hl(){const xs=($('#hl').value.match(/\d+/g)||[]).map(B).filter(x=>x&&x>0n);if(xs.length<2){$('#hk').innerHTML='<span>Enter two or more numbers</span><b></b>';return}
+ const h=xs.reduce(g2),l=xs.reduce((a,b)=>a/g2(a,b)*b);$('#hk').innerHTML=`<span>HCF (GCD)</span><b>${grp(h)}</b><span>LCM</span><b>${grp(l)}</b>`}
+function pc(){const n=B(Math.trunc(num($('#pn').value))),r=B(Math.trunc(num($('#pr').value)));if(n===null||r===null||n<0n||r<0n||r>n||n>2000n){$('#pk').innerHTML='<span>Need 0 ≤ r ≤ n ≤ 2000</span><b></b>';return}
+ let P=1n;for(let i=n-r+1n;i<=n;i++)P*=i;const C=P/fact(r);const sh=s=>{s=s.toString();return s.length>40?s.slice(0,20)+'… ('+s.length+' digits)':grp(s)};
+ $('#pk').innerHTML=`<span>nPr (order matters)</span><b>${sh(P)}</b><span>nCr (order doesn't matter)</span><b>${sh(C)}</b><span>With repetition (nʳ)</span><b>${sh(n**r)}</b>`}
+$('#n').oninput=one;$('#hl').oninput=hl;$('#pn').oninput=pc;$('#pr').oninput=pc;one();hl();pc();
+}
+</script>
+
+</div></body></html>

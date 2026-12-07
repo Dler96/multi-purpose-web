@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#264653;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>World Clock</h1><div class="sub">Live times around the world and a meeting-time converter · by SSXDE_Dler</div></div>
+<style>.clocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}.ck{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.ck b{display:block;font:800 36px/1.1 Archivo,system-ui;font-variant-numeric:tabular-nums}.ck .x{position:absolute;top:8px;right:8px;min-height:30px;padding:2px 8px;font-size:13px}.ck.home{border:3px solid var(--acc)}
+.night{background:light-dark(#e8ecf2,#11161f)}</style>
+<div class="clocks" id="clocks"></div>
+<div class="card" style="margin-top:14px"><div class="row" style="margin-top:0"><select id="zone" style="max-width:340px"></select><button class="pri" id="add">Add city</button></div></div>
+<div class="card"><h2>Convert a time</h2><div class="g"><label>Date & time<input id="ct" type="datetime-local"></label><label>In<select id="cz"></select></label></div><table id="conv" style="margin-top:10px"></table></div>
+<script>
+{
+const ZONES=(Intl.supportedValuesOf?Intl.supportedValuesOf('timeZone'):['Asia/Kuala_Lumpur','Europe/London','America/New_York','Asia/Tokyo','Australia/Sydney','Asia/Dubai','UTC']);
+const here=Intl.DateTimeFormat().resolvedOptions().timeZone;
+let S=LS.get('clocks',{z:[here,'Asia/Jakarta','Asia/Riyadh','Europe/London','America/New_York','Asia/Tokyo','Australia/Sydney']});
+const city=z=>z.split('/').pop().replace(/_/g,' ');
+const off=(z,d=new Date())=>{const p=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(d).find(x=>x.type==='timeZoneName');return p?p.value.replace('GMT','UTC'):''};
+const opts=ZONES.map(z=>`<option value="${esc(z)}">${esc(city(z))} — ${esc(z)}</option>`).join('');$('#zone').innerHTML=opts;$('#cz').innerHTML=opts;$('#cz').value=here;$('#zone').value='Asia/Singapore';
+function hourIn(z,d){return +new Intl.DateTimeFormat('en-GB',{timeZone:z,hour:'2-digit',hourCycle:'h23'}).format(d)}
+function tick(){const d=new Date();$('#clocks').innerHTML=S.z.map((z,i)=>{const h=hourIn(z,d),t=new Intl.DateTimeFormat('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(d),
+ day=new Intl.DateTimeFormat('en-GB',{timeZone:z,weekday:'short',day:'numeric',month:'short'}).format(d);
+ return`<div class="ck ${z===here?'home':''} ${h<7||h>=19?'night':''}"><span class=mut>${esc(city(z))}${z===here?' · you':''}</span><b>${t}</b><span class=mut>${day} · ${off(z,d)} ${h<7||h>=19?'· night':''}</span>${z===here?'':`<button class=x data-rm="${i}" aria-label="Remove">✕</button>`}</div>`}).join('')}
+$('#clocks').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){S.z.splice(+b.dataset.rm,1);LS.set('clocks',S);tick();conv()}};
+$('#add').onclick=()=>{const z=$('#zone').value;if(!S.z.includes(z)){S.z.push(z);LS.set('clocks',S);tick();conv()}};
+function zonedToUtc(local,z){const[d,t]=local.split('T');const[y,mo,da]=d.split('-').map(Number),[h,mi]=t.split(':').map(Number);let guess=Date.UTC(y,mo-1,da,h,mi);
+ for(let i=0;i<3;i++){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(guess)).map(x=>[x.type,x.value]));
+  const asUtc=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute);guess+=Date.UTC(y,mo-1,da,h,mi)-asUtc}return new Date(guess)}
+function conv(){const v=$('#ct').value;if(!v)return;const d=zonedToUtc(v,$('#cz').value);
+ $('#conv').innerHTML='<tr><th>City</th><th>Time</th><th></th></tr>'+[...new Set([$('#cz').value,...S.z])].map(z=>{const h=hourIn(z,d);return`<tr><td>${esc(city(z))}</td><td>${new Intl.DateTimeFormat('en-GB',{timeZone:z,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(d)}</td><td class=mut>${h<7?'early / night':h<9?'early morning':h<18?'working hours':h<22?'evening':'night'}</td></tr>`}).join('')}
+const n=new Date();n.setMinutes(0,0,0);n.setHours(n.getHours()+1);$('#ct').value=`${ymd(n)}T${String(n.getHours()).padStart(2,'0')}:00`;
+$('#ct').oninput=conv;$('#cz').onchange=conv;tick();conv();setInterval(tick,1000);
+}
+</script>
+
+</div></body></html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#2a9d8f;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geometry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Geometry</h1><div class="sub">Area, perimeter, volume and surface area of shapes, plus Pythagoras · by SSXDE_Dler</div></div>
+<div class="seg" id="shapes"></div>
+<div class="cols"><div class="card"><div class="g" id="inp"></div><p class="mut" id="fml" style="margin-top:10px;font-family:ui-monospace,monospace;font-size:14px;line-height:1.7"></p></div><div class="card res"><div class="kv" id="kv" style="margin-top:0"></div></div></div>
+<script>
+{
+const P=Math.PI,f=v=>Number.isFinite(v)?String(+v.toPrecision(8)):'—';
+const SH={
+ Square:[['a','Side'],v=>[['Area',v.a**2],['Perimeter',4*v.a],['Diagonal',v.a*Math.SQRT2]],'A = a² · P = 4a'],
+ Rectangle:[['l','Length'],['w','Width'],v=>[['Area',v.l*v.w],['Perimeter',2*(v.l+v.w)],['Diagonal',Math.hypot(v.l,v.w)]],'A = lw · P = 2(l + w)'],
+ Triangle:[['a','Side a'],['b','Side b'],['c','Side c'],v=>{const s=(v.a+v.b+v.c)/2,A=Math.sqrt(s*(s-v.a)*(s-v.b)*(s-v.c));return[['Area (Heron)',A],['Perimeter',2*s],['Height on side c',2*A/v.c],['Angle C (°)',Math.acos((v.a**2+v.b**2-v.c**2)/(2*v.a*v.b))*180/P]]},'s = (a+b+c)/2 · A = √(s(s−a)(s−b)(s−c))'],
+ 'Right triangle':[['a','Leg a'],['b','Leg b'],v=>[['Hypotenuse c',Math.hypot(v.a,v.b)],['Area',v.a*v.b/2],['Perimeter',v.a+v.b+Math.hypot(v.a,v.b)],['Angle A (°)',Math.atan2(v.a,v.b)*180/P]],'c² = a² + b²'],
+ Circle:[['r','Radius'],v=>[['Area',P*v.r**2],['Circumference',2*P*v.r],['Diameter',2*v.r]],'A = πr² · C = 2πr'],
+ Sector:[['r','Radius'],['t','Angle (°)'],v=>[['Area',P*v.r**2*v.t/360],['Arc length',2*P*v.r*v.t/360],['Perimeter',2*v.r+2*P*v.r*v.t/360]],'A = (θ/360)πr² · s = (θ/360)2πr'],
+ Trapezium:[['a','Parallel side a'],['b','Parallel side b'],['h','Height'],v=>[['Area',(v.a+v.b)/2*v.h]],'A = ½(a + b)h'],
+ Parallelogram:[['b','Base'],['h','Height'],v=>[['Area',v.b*v.h]],'A = bh'],
+ Ellipse:[['a','Semi-axis a'],['b','Semi-axis b'],v=>[['Area',P*v.a*v.b],['Perimeter (approx.)',P*(3*(v.a+v.b)-Math.sqrt((3*v.a+v.b)*(v.a+3*v.b)))]],'A = πab'],
+ Cube:[['a','Side'],v=>[['Volume',v.a**3],['Surface area',6*v.a**2],['Space diagonal',v.a*Math.sqrt(3)]],'V = a³ · SA = 6a²'],
+ Cuboid:[['l','Length'],['w','Width'],['h','Height'],v=>[['Volume',v.l*v.w*v.h],['Surface area',2*(v.l*v.w+v.l*v.h+v.w*v.h)],['Space diagonal',Math.hypot(v.l,v.w,v.h)]],'V = lwh'],
+ Cylinder:[['r','Radius'],['h','Height'],v=>[['Volume',P*v.r**2*v.h],['Curved surface',2*P*v.r*v.h],['Total surface',2*P*v.r*(v.r+v.h)]],'V = πr²h · SA = 2πr(r + h)'],
+ Cone:[['r','Radius'],['h','Height'],v=>{const l=Math.hypot(v.r,v.h);return[['Volume',P*v.r**2*v.h/3],['Slant height',l],['Curved surface',P*v.r*l],['Total surface',P*v.r*(v.r+l)]]},'V = ⅓πr²h · l = √(r² + h²)'],
+ Sphere:[['r','Radius'],v=>[['Volume',4/3*P*v.r**3],['Surface area',4*P*v.r**2]],'V = 4/3 πr³ · SA = 4πr²'],
+ Hemisphere:[['r','Radius'],v=>[['Volume',2/3*P*v.r**3],['Curved surface',2*P*v.r**2],['Total surface',3*P*v.r**2]],'V = ⅔πr³'],
+ Pyramid:[['l','Base length'],['w','Base width'],['h','Height'],v=>[['Volume',v.l*v.w*v.h/3],['Base area',v.l*v.w]],'V = ⅓ × base area × h']};
+let S=LS.get('geo',{s:'Circle',v:{}});
+$('#shapes').innerHTML=Object.keys(SH).map(k=>`<button data-s="${k}">${k}</button>`).join('');
+function pick(k){S.s=k;$$('#shapes button').forEach(b=>b.classList.toggle('on',b.dataset.s===k));const d=SH[k],fields=d.filter(x=>Array.isArray(x));
+ $('#inp').innerHTML=fields.map(([id,l])=>`<label>${l}<input data-k="${id}" type="number" inputmode="decimal" step="any" value="${S.v[k+id]??(id==='t'?60:id==='c'?5:id==='a'&&k==='Triangle'?3:id==='b'&&k==='Triangle'?4:5)}"></label>`).join('');$('#fml').textContent=d[d.length-1];calc()}
+function calc(){const d=SH[S.s],v={};$$('#inp input').forEach(i=>{v[i.dataset.k]=num(i.value);S.v[S.s+i.dataset.k]=i.value});LS.set('geo',S);const r=d.find(x=>typeof x==='function')(v);
+ $('#kv').innerHTML=r.map(([k,x])=>`<span>${k}</span><b>${f(x)}</b>`).join('')+'<span class=mut>Units</span><b class=mut>area = unit², volume = unit³</b>'}
+$('#shapes').onclick=e=>{const b=e.target.closest('[data-s]');if(b)pick(b.dataset.s)};$('#inp').addEventListener('input',calc);pick(S.s);
+}
+</script>
+
+</div></body></html>

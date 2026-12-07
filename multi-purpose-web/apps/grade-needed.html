@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#f3722c;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grade Needed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Grade Needed</h1><div class="sub">What you need in the final exam to get the grade you want · by SSXDE_Dler</div></div>
+<div class="cols"><div class="card"><h2>Your assessments so far</h2><div id="list"></div><button id="add" style="margin-top:8px">+ Add assessment</button>
+ <div class="g" style="margin-top:14px"><label>Final exam weight (%)<input id="fw" type="number" inputmode="decimal"></label><label>Target overall (%)<input id="tg" type="number" inputmode="decimal"></label></div></div>
+<div class="card res"><div class="mut">You need in the final exam</div><div class="big" id="need"></div><div style="font-weight:800;font-size:18px" id="msg"></div><div class="kv" id="kv"></div></div></div>
+<div class="card"><h2>What you'd get for each grade</h2><table id="tbl"></table><p class="mut" style="margin-top:8px">Grade bands shown are a common Malaysian university scale (A from 80%). Check your own course's scale.</p></div>
+<style>.as2{display:grid;grid-template-columns:minmax(0,1.4fr) 5.5em 5.5em 40px;gap:6px;align-items:end;padding:6px 0;border-bottom:1px solid var(--line)}.as2 button{min-height:44px;padding:0}</style>
+<script>
+{
+let S=LS.get('gradeneed',{a:[{n:'Quiz',w:10,s:80},{n:'Assignment',w:20,s:75},{n:'Mid-term test',w:20,s:62}],fw:50,tg:70});$('#fw').value=S.fw;$('#tg').value=S.tg;
+const BANDS=[['A',80],['A−',75],['B+',70],['B',65],['B−',60],['C+',55],['C',50],['C−',45],['D+',40],['D',35]];
+function draw(){$('#list').innerHTML=S.a.map((x,i)=>`<div class=as2 data-i="${i}"><label>Name<input data-f=n value="${esc(x.n)}"></label><label>Weight %<input data-f=w type=number inputmode=decimal value="${x.w}"></label><label>Your score %<input data-f=s type=number inputmode=decimal value="${x.s}"></label><button data-x aria-label="Remove">×</button></div>`).join('');calc()}
+function calc(){S.fw=num($('#fw').value);S.tg=num($('#tg').value);LS.set('gradeneed',S);const got=S.a.reduce((t,x)=>t+num(x.w)*num(x.s)/100,0),cw=S.a.reduce((t,x)=>t+num(x.w),0),fw=S.fw;
+ const need=t=>fw?(t-got)/fw*100:NaN,n=need(S.tg);
+ $('#need').textContent=!fw?'—':n<=0?'0%':n>100?'Not possible':n.toFixed(1)+'%';
+ $('#msg').textContent=!fw?'Enter the final exam weight':n<=0?'You already have enough 🎉':n>100?`Even 100% gives ${(got+fw).toFixed(1)}% overall`:n>85?'Tough but possible: start studying now':'You can do this 💪';$('#msg').className=n>100?'dn':n<=85?'up':'';
+ $('#kv').innerHTML=[['Coursework so far',`${got.toFixed(1)}% of ${cw}%`],['Coursework average',cw?(got/cw*100).toFixed(1)+'%':'—'],['Weights add up to',(cw+fw)+'%'+(cw+fw!==100?' ⚠':'')],['If you score 0 / 100 in the final',`${got.toFixed(1)}% / ${(got+fw).toFixed(1)}%`]].map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('');
+ $('#tbl').innerHTML='<tr><th>Grade</th><th>Overall needed</th><th class=n>Final exam score needed</th></tr>'+BANDS.map(([g,t])=>{const x=need(t);return`<tr><td><b>${g}</b></td><td>${t}%</td><td class="n ${x>100?'dn':''}">${!fw?'—':x<=0?'Already secured':x>100?'Not possible':x.toFixed(1)+'%'}</td></tr>`}).join('')}
+$('#list').addEventListener('input',e=>{const r=e.target.closest('[data-i]'),f=e.target.dataset.f;if(!r||!f)return;S.a[+r.dataset.i][f]=f==='n'?e.target.value:num(e.target.value);calc()});
+$('#list').addEventListener('click',e=>{if(e.target.closest('[data-x]')){S.a.splice(+e.target.closest('[data-i]').dataset.i,1);draw()}});
+$('#add').onclick=()=>{S.a.push({n:'Assessment',w:10,s:0});draw()};['#fw','#tg'].forEach(s=>$(s).oninput=calc);draw();
+}
+</script>
+
+</div></body></html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#3c096c;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sleep Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Sleep Calculator</h1><div class="sub">Wake up between sleep cycles so you feel less groggy · by SSXDE_Dler</div></div>
+<div class="seg" id="tabs"><button data-t="wake">I want to wake up at…</button><button data-t="now">I'm going to bed now</button></div>
+<div class="card"><div data-p="wake"><label style="max-width:220px">Wake-up time<input id="w" type="time" value="06:30"></label></div>
+ <div data-p="now" hidden><p>If you go to sleep now, try waking up at one of these times:</p></div>
+ <div class="list" id="out" style="margin-top:10px"></div>
+ <p class="note" style="margin-top:12px">Sleep comes in cycles of about 90 minutes, and it takes most people around 15 minutes to fall asleep. Waking at the end of a cycle usually feels easier. Adults generally need 7 to 9 hours (5 to 6 cycles).</p></div>
+<style>#out b{font:800 28px Archivo,system-ui;font-variant-numeric:tabular-nums;min-width:4.5em}.best{background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:8px;padding-inline:8px!important}</style>
+<script>
+{
+let S=LS.get('sleep',{t:'wake',w:'06:30'});$('#w').value=S.w;const F=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+function tab(t){S.t=t;LS.set('sleep',S);$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);calc()}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)};
+function row(d,c){return`<div class="${c===5||c===6?'best':''}"><b>${F(d)}</b><span class=grow>${c} cycles · ${(c*1.5).toFixed(1)} hours of sleep${c===5||c===6?' · recommended':''}</span></div>`}
+function calc(){S.w=$('#w').value;LS.set('sleep',S);const out=[];
+ if(S.t==='wake'){const[h,m]=S.w.split(':').map(Number),w=new Date();w.setHours(h,m,0,0);out.push('<p class=mut>Go to sleep at:</p>');for(const c of[6,5,4,3]){out.push(row(new Date(w-c*90*6e4-15*6e4),c))}}
+ else{const n=new Date();for(const c of[3,4,5,6])out.push(row(new Date(+n+15*6e4+c*90*6e4),c))}$('#out').innerHTML=out.join('')}
+$('#w').oninput=calc;tab(S.t);if(S.t==='now')setInterval(calc,30000);
+}
+</script>
+
+</div></body></html>

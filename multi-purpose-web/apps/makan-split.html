@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Makan Split</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kopitiam table talk: quick, fair, a bit cheeky
+   IDEA: the restaurant receipt itself, torn off and split by name
+   PICTURE: a live receipt with each friend's share printed at the bottom
+   COLOUR and TYPE: kopitiam green tiles, receipt white, chilli red; Work Sans + Space Mono for the receipt
+   LAYOUT: inputs left, receipt right; stacks with the receipt first on phones */
+:root{color-scheme:light dark;--bg:light-dark(#1f6b52,#0f2a21);--paper:light-dark(#fffdf8,#f4f1e8);--ink:#1b1b1b;--card:light-dark(#fff,#16352b);--txt:light-dark(#1b1b1b,#ecf3ef);--mut:light-dark(#5f6b66,#9db5aa);--red:#d7262b;--line:light-dark(#e2e6e3,#24493c);--field:light-dark(#f4f6f5,#0f2a21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>try{const P=window.parent&&window.parent!==window?window.parent.document.documentElement:null;if(P){const sync=()=>{const t=P.dataset.theme;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};sync();new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['data-theme']})}}catch(e){}</script></head><body>
+<style>
+header{padding:20px max(5vw,16px) 4px;color:#fff}h1{margin:0;font:800 clamp(30px,5vw,42px)/1.05 "Work Sans",system-ui,sans-serif}header p{margin:2px 0 0;opacity:.85}
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,400px);gap:22px;padding:14px max(5vw,16px) 40px;max-width:1100px}
+@media(max-width:800px){.main{grid-template-columns:minmax(0,1fr)}.rc{order:-1}}
+.card{background:var(--card);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:18px}
+input,select{font:16px "Work Sans",system-ui,sans-serif;color:var(--txt);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:3px solid #ffc94d;outline-offset:1px}
+button{font:700 15px "Work Sans",system-ui,sans-serif;border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;background:var(--field);color:var(--txt);border:1px solid var(--line)}
+button.pri{background:var(--red);color:#fff;border-color:var(--red)}
+.seg{display:flex;background:rgba(255,255,255,.15);border-radius:10px;padding:4px;gap:4px;max-width:420px;margin:12px max(5vw,16px) 0}
+.seg button{flex:1;background:none;border:0;color:#fff}.seg button.on{background:#fff;color:#1f6b52}
+.people{display:flex;flex-wrap:wrap;gap:6px}.chip{display:inline-flex;align-items:center;gap:6px;background:var(--field);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 12px;font-weight:600}
+.chip button{min-height:28px;padding:0 8px;border-radius:999px}
+.addp{display:flex;gap:6px;margin-top:10px}
+.item{border-top:1px solid var(--line);padding:10px 0}.item .r1{display:grid;grid-template-columns:minmax(0,1fr) 7.5em 4em 44px;gap:6px}
+@media(max-width:600px){.item .r1{grid-template-columns:minmax(0,1fr) 5em 44px}.item .r1 input[data-f=n]{grid-column:1/-1}}
+.who{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.who button{min-height:32px;padding:2px 10px;font-size:13px;border-radius:999px}
+.who button.on{background:#1f6b52;color:#fff;border-color:#1f6b52}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g2 label{font-size:13px;color:var(--mut)}
+.ck{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px}.ck input{width:22px;min-height:22px}
+</style>
+<header><h1>Makan Split</h1><p>Split the restaurant bill fairly: service charge, SST and 5-sen rounding included · by SSXDE_Dler</p></header>
+<div class="seg" id="mode"><button data-m="item">By item</button><button data-m="equal">Equal split</button></div>
+<div class="main">
+<div>
+ <section class="card"><h2>Who's eating?</h2><div class="people" id="people"></div>
+  <form class="addp" id="addP"><input id="pName" placeholder="Add a name" maxlength="20"><button class="pri">Add</button></form></section>
+ <section class="card" id="itemsCard"><h2>What was ordered</h2><div id="items"></div>
+  <button id="addItem" style="margin-top:10px">+ Add item</button></section>
+ <section class="card" id="equalCard" hidden><h2>Bill total</h2>
+  <div class="g2"><label>Food total before charges (RM)<input id="eqTotal" type="number" inputmode="decimal" step="0.01"></label><label>People<input id="eqN" type="number" inputmode="numeric" min="1"></label></div>
+  <p style="font-size:14px;color:var(--mut)">Or type the final amount on the receipt and set both charges to 0.</p></section>
+ <section class="card"><h2>Charges</h2><div class="g2">
+  <label>Service charge (%)<input id="svc" type="number" inputmode="decimal" step="any"></label>
+  <label>SST (%)<select id="sst"><option value="6">6% (restaurants)</option><option value="8">8%</option><option value="0">None</option></select></label>
+  <label>Discount (RM, before charges)<input id="disc" type="number" inputmode="decimal" step="0.01"></label>
+  <label>Paid by<select id="payer"></select></label></div>
+  <label class="ck"><input type="checkbox" id="round"> Round each share to 5 sen (for cash)</label>
+  <label class="ck"><input type="checkbox" id="sstOnSvc"> SST also charged on the service charge (most receipts)</label>
+  <label style="display:block;margin-top:10px;font-size:13px;color:var(--mut)">Place (optional)<input id="place" placeholder="Restoran Sri Melayu"></label></section>
+</div>
+
+<style>
+.rc{align-self:start;position:sticky;top:12px}@media(max-width:800px){.rc{position:static}}
+.receipt{background:var(--paper);color:var(--ink);font:14px/1.5 "Space Mono",ui-monospace,monospace;padding:22px 20px 26px;filter:drop-shadow(0 12px 18px rgba(0,0,0,.3));
+ -webkit-mask:radial-gradient(circle 7px at 50% 100%,#0000 98%,#000) 50% 100%/18px 100% repeat-x;mask:radial-gradient(circle 7px at 50% 100%,#0000 98%,#000) 50% 100%/18px 100% repeat-x}
+.receipt h3{text-align:center;margin:0;font-size:16px}.receipt .c{text-align:center;color:#666;font-size:12px}
+.ln{display:flex;justify-content:space-between;gap:10px}.ln span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.hr{border-top:1px dashed #999;margin:8px 0}.big{font-size:18px;font-weight:700}
+.share{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0}.share b{font-size:20px;white-space:nowrap}
+.share .nm{overflow-wrap:anywhere}.paid{color:#1f6b52;font-size:12px}
+.acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.acts button{flex:1}
+#copied{color:#fff;font-size:14px;margin-top:6px;min-height:20px}
+</style>
+<aside class="rc" aria-live="polite"><div class="receipt" id="rcpt"></div>
+ <div class="acts"><button class="pri" id="copy">Copy for WhatsApp</button><button id="clear">New bill</button></div><div id="copied"></div></aside>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rm=v=>'RM'+(Math.round(v*100)/100).toFixed(2);
+const r5=v=>Math.round(v*20)/20; // Malaysian 5-sen rounding (nearest 0.05)
+const SAMPLE={mode:'item',people:['Addler','Aina','Hafiz','Mei Ling'],items:[
+ {n:'Nasi lemak ayam',p:12.9,q:1,w:[0]},{n:'Mee goreng mamak',p:9.5,q:1,w:[1]},{n:'Roti telur',p:3.2,q:2,w:[2]},
+ {n:'Char kuey teow',p:11,q:1,w:[3]},{n:'Teh tarik',p:2.8,q:4,w:[0,1,2,3]},{n:'Kuih platter (share)',p:15,q:1,w:[0,1,2,3]}],
+ svc:10,sst:'6',disc:0,payer:0,round:false,sstOnSvc:true,place:'',eqTotal:120,eqN:4,sample:true};
+let S;try{S=JSON.parse(localStorage.getItem('makansplit'))}catch(e){}if(!S||!S.people)S=structuredClone(SAMPLE);
+const save=()=>{try{localStorage.setItem('makansplit',JSON.stringify(S))}catch(e){}};
+function touch(){if(S.sample){S.sample=false}save();calc()}
+// -------- people
+function drawPeople(){$('people').innerHTML=S.people.map((p,i)=>`<span class=chip>${esc(p)}<button aria-label="Remove ${esc(p)}" data-rp="${i}">×</button></span>`).join('')||'<span style="color:var(--mut)">Add at least one name</span>';
+ $('payer').innerHTML=S.people.map((p,i)=>`<option value="${i}">${esc(p)}</option>`).join('');$('payer').value=Math.min(S.payer,S.people.length-1)}
+$('addP').onsubmit=e=>{e.preventDefault();const n=$('pName').value.trim();if(!n)return;S.people.push(n);S.items.forEach(it=>{if(it.w.length===S.people.length-1&&it.w.length>1)it.w.push(S.people.length-1)});$('pName').value='';drawAll();touch()};
+$('people').onclick=e=>{const b=e.target.closest('[data-rp]');if(!b)return;const i=+b.dataset.rp;S.people.splice(i,1);
+ S.items.forEach(it=>{it.w=it.w.filter(x=>x!==i).map(x=>x>i?x-1:x)});if(S.payer>=i&&S.payer>0)S.payer--;drawAll();touch()};
+// -------- items
+function drawItems(){$('items').innerHTML=S.items.map((it,i)=>`<div class=item data-i="${i}"><div class=r1>
+ <input data-f=n value="${esc(it.n)}" placeholder="Item" aria-label="Item name"><input data-f=p type=number inputmode=decimal step=0.01 value="${it.p??''}" placeholder="RM each" aria-label="Price each">
+ <input data-f=q type=number inputmode=numeric min=1 value="${it.q}" aria-label="Quantity"><button data-del aria-label="Remove item">×</button></div>
+ <div class=who>${S.people.map((p,j)=>`<button data-w="${j}" class="${it.w.includes(j)?'on':''}">${esc(p)}</button>`).join('')}<button data-all>Everyone</button></div></div>`).join('')}
+$('items').addEventListener('input',e=>{const row=e.target.closest('[data-i]'),f=e.target.dataset.f;if(!row||!f)return;const it=S.items[+row.dataset.i];
+ it[f]=f==='n'?e.target.value:parseFloat(e.target.value)||0;touch()});
+$('items').addEventListener('click',e=>{const row=e.target.closest('[data-i]');if(!row)return;const it=S.items[+row.dataset.i];
+ if(e.target.closest('[data-del]')){S.items.splice(+row.dataset.i,1);drawItems();touch();return}
+ const w=e.target.closest('[data-w]');if(w){const j=+w.dataset.w;it.w=it.w.includes(j)?it.w.filter(x=>x!==j):[...it.w,j].sort();w.classList.toggle('on');touch()}
+ if(e.target.closest('[data-all]')){it.w=S.people.map((_,j)=>j);drawItems();touch()}});
+$('addItem').onclick=()=>{S.items.push({n:'',p:0,q:1,w:S.people.map((_,j)=>j)});drawItems();touch();$('items').lastElementChild.querySelector('input').focus()};
+// -------- settings
+const bind=[['svc','num'],['sst','str'],['disc','num'],['payer','int'],['round','chk'],['sstOnSvc','chk'],['place','str'],['eqTotal','num'],['eqN','int']];
+bind.forEach(([k,t])=>{const el=$(k);el.addEventListener(t==='chk'?'change':'input',()=>{S[k]=t==='chk'?el.checked:t==='num'?parseFloat(el.value)||0:t==='int'?parseInt(el.value)||0:el.value;touch()})});
+function setMode(m){S.mode=m;document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('itemsCard').hidden=m!=='item';$('equalCard').hidden=m!=='equal'}
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);touch()});
+// -------- calculation
+let lastText='';
+function calc(){const n=S.people.length,sstR=+S.sst/100,svcR=(+S.svc||0)/100;let sub=0,each=new Array(n).fill(0),lines=[];
+ if(S.mode==='equal'){sub=+S.eqTotal||0;const k=Math.max(1,S.eqN||n||1);each=new Array(k).fill(sub/k);lines=[['Food & drinks',sub]]}
+ else{S.items.forEach(it=>{const t=(+it.p||0)*(+it.q||1);if(!t)return;sub+=t;lines.push([(it.q>1?it.q+'× ':'')+(it.n||'Item'),t]);const w=it.w.length?it.w:S.people.map((_,j)=>j);w.forEach(j=>each[j]+=t/w.length)})}
+ const disc=Math.min(+S.disc||0,sub),net=sub-disc,svc=net*svcR,sst=(net+(S.sstOnSvc?svc:0))*sstR,total=net+svc+sst,f=sub?total/sub:0;
+ const shares=each.map(v=>v*f),shown=shares.map(v=>S.round?r5(v):v),sumShown=shown.reduce((a,b)=>a+b,0);
+ const names=S.mode==='equal'?shares.map((_,i)=>S.people[i]||'Person '+(i+1)):S.people;
+ const payer=names[S.payer]??'';
+ $('rcpt').innerHTML=`<h3>${esc(S.place||'MAKAN SPLIT')}</h3><div class=c>${new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}${S.sample?' · sample bill':''}</div><div class=hr></div>`+
+  lines.map(([l,v])=>`<div class=ln><span>${esc(l)}</span><span>${rm(v)}</span></div>`).join('')+`<div class=hr></div>`+
+  `<div class=ln><span>Subtotal</span><span>${rm(sub)}</span></div>`+(disc?`<div class=ln><span>Discount</span><span>-${rm(disc)}</span></div>`:'')+
+  (svc?`<div class=ln><span>Service ${S.svc}%</span><span>${rm(svc)}</span></div>`:'')+(sst?`<div class=ln><span>SST ${S.sst}%</span><span>${rm(sst)}</span></div>`:'')+
+  `<div class="ln big"><span>TOTAL</span><span>${rm(total)}</span></div><div class=hr></div><div class=c style="text-align:left">EACH PAYS${payer?' → '+esc(payer):''}</div>`+
+  shown.map((v,i)=>`<div class=share><span class=nm>${esc(names[i])}${i===S.payer?' <span class=paid>(paid the bill)</span>':''}</span><b>${rm(v)}</b></div>`).join('')+
+  (S.round&&Math.abs(sumShown-total)>=0.005?`<div class=c style="margin-top:6px">Rounded shares add up to ${rm(sumShown)} (${sumShown>total?'+':'−'}${rm(Math.abs(sumShown-total))} vs bill)</div>`:'');
+ lastText=`🧾 ${S.place||'Makan'} — total ${rm(total)}${svc||sst?` (incl.${svc?' service '+S.svc+'%':''}${sst?' SST '+S.sst+'%':''})`:''}\n`+
+  shown.map((v,i)=>i===S.payer?null:`• ${names[i]}: ${rm(v)}`).filter(Boolean).join('\n')+(payer?`\nPlease pay ${payer} 🙏`:'');}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(lastText);$('copied').textContent='Copied. Paste it in the group chat.'}catch(e){$('copied').textContent='Copy blocked here: select the receipt text instead.'}};
+$('clear').onclick=()=>{S={...structuredClone(SAMPLE),people:S.people,items:[{n:'',p:0,q:1,w:S.people.map((_,j)=>j)}],place:'',sample:false};drawAll();save();calc()};
+function drawAll(){drawPeople();drawItems();bind.forEach(([k,t])=>{const el=$(k);if(t==='chk')el.checked=!!S[k];else el.value=S[k]??''});setMode(S.mode)}
+drawAll();calc();
+}
+</script>
+</body></html>

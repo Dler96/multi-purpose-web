@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#e76f51;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sliding Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Sliding Puzzle</h1><div class="sub">Slide the tiles back into order in as few moves as you can · by SSXDE_Dler</div></div>
+<script src="game.js"></script>
+<style>#pz{display:grid;gap:6px;max-width:400px;margin:10px auto;aspect-ratio:1;user-select:none;touch-action:none}#pz button{min-height:0;padding:0;border-radius:10px;font:800 clamp(20px,8vw,40px) Archivo,system-ui;background:var(--acc);color:#fff;border:0;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2)}#pz button.e{background:transparent;box-shadow:none}#pz button.ok{background:#2a9d8f}</style>
+<div class="row" style="margin-top:0;justify-content:center"><select id="sz" style="width:auto"><option value="3">3×3 (easy)</option><option value="4" selected>4×4 (classic)</option><option value="5">5×5 (hard)</option></select><button class="pri" id="new">Shuffle</button></div>
+<p style="text-align:center;font-weight:800" id="st"></p><div id="pz"></div><p class="mut" style="text-align:center">Tap a tile next to the gap to slide it. Green tiles are already in place.</p>
+<script>
+{
+let N,b,moves,t0,tmr,done;
+function newGame(){N=+$('#sz').value;b=[...Array(N*N).keys()].map(i=>(i+1)%(N*N));let e=N*N-1;for(let k=0;k<N*N*40;k++){const opts=nbr(e);const j=opts[G.rnd(opts.length)];[b[e],b[j]]=[b[j],b[e]];e=j}
+ moves=0;done=false;t0=0;clearInterval(tmr);$('#pz').style.gridTemplateColumns=`repeat(${N},1fr)`;draw()}
+const nbr=i=>{const x=i%N,y=Math.floor(i/N),o=[];if(x)o.push(i-1);if(x<N-1)o.push(i+1);if(y)o.push(i-N);if(y<N-1)o.push(i+N);return o};
+function tap(i){if(done)return;const e=b.indexOf(0);if(!nbr(e).includes(i))return;if(!t0){t0=Date.now();tmr=setInterval(stat,1000)}[b[e],b[i]]=[b[i],b[e]];moves++;G.beep(420,.03,'triangle');
+ if(b.every((v,k)=>v===(k+1)%(N*N))){done=true;clearInterval(tmr);G.best('slide'+N);const prev=G.bestLow('slide'+N);G.bestLow('slide'+N,moves);G.beep(880,.3,'triangle');G.vib([80,40,80])}draw()}
+function stat(){const s=t0?Math.round((Date.now()-t0)/1000):0;$('#st').textContent=done?`🎉 Solved in ${moves} moves, ${s} s · best ${G.bestLow('slide'+N)} moves`:`Moves ${moves} · ${s} s${G.bestLow('slide'+N)?` · best ${G.bestLow('slide'+N)} moves`:''}`}
+function draw(){$('#pz').innerHTML=b.map((v,i)=>`<button data-i="${i}" class="${v?'':'e'} ${v&&v===i+1?'ok':''}" style="font-size:clamp(${N>4?16:20}px,${N>4?6:8}vw,${N>4?30:40}px)">${v||''}</button>`).join('');stat()}
+$('#pz').addEventListener('pointerdown',e=>{const t=e.target.closest('[data-i]');if(t)tap(+t.dataset.i)});
+G.keys({left:()=>{const e=b.indexOf(0);if(e%N<N-1)tap(e+1)},right:()=>{const e=b.indexOf(0);if(e%N)tap(e-1)},up:()=>{const e=b.indexOf(0);if(e+N<N*N)tap(e+N)},down:()=>{const e=b.indexOf(0);if(e-N>=0)tap(e-N)}});
+$('#new').onclick=newGame;$('#sz').onchange=newGame;newGame();
+}
+</script>
+
+</div></body></html>

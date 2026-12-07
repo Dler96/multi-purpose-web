@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#8338ec;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Image Shrinker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Image Shrinker</h1><div class="sub">Make photos smaller to send or upload: resize and compress on your device · by SSXDE_Dler</div></div>
+<div class="card"><label class="btn pri" style="width:fit-content">Choose photos<input id="f" type="file" accept="image/*" multiple hidden></label>
+ <div class="g" style="margin-top:12px"><label>Longest side (px)<select id="mx"><option value="0">Keep original</option><option value="2560">2560</option><option value="1920" selected>1920 (Full HD)</option><option value="1280">1280</option><option value="1024">1024</option><option value="800">800</option><option value="512">512</option></select></label>
+ <label>Format<select id="fmt"><option value="image/jpeg">JPEG (photos)</option><option value="image/webp">WebP (smallest)</option><option value="image/png">PNG (screenshots, no quality loss)</option></select></label>
+ <label>Quality: <b id="qv"></b><input id="q" type="range" min="30" max="95" value="80"></label></div>
+ <p class="mut">Photos never leave your device. If saving is blocked on your phone, long-press the result to save it.</p></div>
+<div id="out"></div>
+<style>.im{display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px;align-items:center}.im img{width:140px;height:140px;object-fit:cover;border-radius:8px;background:var(--field)}@media(max-width:480px){.im{grid-template-columns:96px minmax(0,1fr)}.im img{width:96px;height:96px}}
+.sz{font-weight:800;font-size:18px}</style>
+<script>
+{
+const S=LS.get('shrink',{mx:'1920',fmt:'image/jpeg',q:80});$('#mx').value=S.mx;$('#fmt').value=S.fmt;$('#q').value=S.q;$('#qv').textContent=S.q;let files=[],urls=[];
+const kb=b=>b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(2)+' MB';
+async function shrink(file){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
+ const m=+$('#mx').value,sc=m&&Math.max(img.naturalWidth,img.naturalHeight)>m?m/Math.max(img.naturalWidth,img.naturalHeight):1,w=Math.round(img.naturalWidth*sc),h=Math.round(img.naturalHeight*sc);
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');const fmt=$('#fmt').value;if(fmt==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,w,h)}x.drawImage(img,0,0,w,h);URL.revokeObjectURL(img.src);
+ const blob=await new Promise(r=>c.toBlob(r,fmt,+$('#q').value/100));return{blob,w,h,ow:img.naturalWidth,oh:img.naturalHeight}}
+async function run(){S.mx=$('#mx').value;S.fmt=$('#fmt').value;S.q=$('#q').value;LS.set('shrink',S);$('#qv').textContent=S.q;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];if(!files.length){$('#out').innerHTML='';return}
+ $('#out').innerHTML='<div class=card>Working…</div>';const html=[];let before=0,after=0;
+ for(const [i,f] of files.entries()){try{const r=await shrink(f),u=URL.createObjectURL(r.blob);urls.push(u);before+=f.size;after+=r.blob.size;const ext={'image/jpeg':'jpg','image/webp':'webp','image/png':'png'}[$('#fmt').value],name=f.name.replace(/\.[^.]+$/,'')+'-small.'+ext;
+  html.push(`<div class="card im"><img src="${u}" alt="${esc(f.name)}"><div><b style="overflow-wrap:anywhere">${esc(f.name)}</b><div class=mut>${r.ow}×${r.oh} → ${r.w}×${r.h}</div><div class=sz>${kb(f.size)} → <span class="${r.blob.size<f.size?'up':'dn'}">${kb(r.blob.size)}</span> <span class=mut>(${r.blob.size<f.size?'−':'+'}${Math.abs(100-r.blob.size/f.size*100).toFixed(0)}%)</span></div>
+   <div class=row><button class=pri data-i="${i}" data-n="${esc(name)}">Save</button></div></div></div>`);files[i]._r=r}catch(e){html.push(`<div class=card>${esc(f.name)}: could not read this image.</div>`)}}
+ $('#out').innerHTML=(files.length>1?`<div class="card note">Total ${kb(before)} → ${kb(after)} (saved ${Math.max(0,100-after/before*100).toFixed(0)}%)</div>`:'')+html.join('')}
+$('#f').onchange=e=>{files=[...e.target.files].slice(0,30);e.target.value='';run()};['#mx','#fmt','#q'].forEach(s=>$(s).addEventListener('change',run));$('#q').oninput=()=>$('#qv').textContent=$('#q').value;
+$('#out').onclick=async e=>{const b=e.target.closest('[data-i]');if(!b)return;const r=files[+b.dataset.i]._r;const res=await saveFile(b.dataset.n,r.blob,b);if(res==='unavailable')flash(b,'Long-press the picture to save')};
+}
+</script>
+
+</div></body></html>

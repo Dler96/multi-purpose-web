@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#e63946;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Graph Plotter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Graph Plotter</h1><div class="sub">Draw y = f(x) graphs, zoom in and read off points · by SSXDE_Dler</div></div>
+<script src="mathx.js"></script>
+<div class="card"><div id="fns"></div><div class="row"><button id="add">+ Add graph</button><span class="mut">Examples: x^2 − 3x + 2, sin(x), 2^x, sqrt(x), 1/x, abs(x−1)</span></div></div>
+<div class="card" style="padding:8px"><div style="position:relative;height:min(70vh,520px);touch-action:none"><svg id="g" style="position:absolute;inset:0;width:100%;height:100%;cursor:crosshair"></svg></div>
+ <div class="row"><button id="zi">Zoom in +</button><button id="zo">Zoom out −</button><button id="rs">Reset view</button><span class="mut" id="pt">Tap the graph to read a point. Drag to move.</span></div></div>
+<style>.fr{display:grid;grid-template-columns:20px auto minmax(0,1fr) 40px;gap:8px;align-items:center;margin-bottom:6px}.fr i{width:18px;height:18px;border-radius:50%}.fr input{font-family:ui-monospace,Consolas,monospace}.fr .er{grid-column:3;color:var(--dn);font-size:13px;margin-top:-4px}</style>
+<script>
+{
+const COL=['#e63946','#1d70a2','#2b9348','#f2a900','#7a3fb8'];let S=LS.get('graph',{f:['x^2-3x+2','sin(x)'],v:{cx:0,cy:0,s:40}}),fns=[],mark=null;const svg=$('#g');
+function rows(){$('#fns').innerHTML=S.f.map((f,i)=>`<div class=fr data-i="${i}"><i style="background:${COL[i%5]}"></i><b>y =</b><input value="${esc(f)}" spellcheck=false autocomplete=off aria-label="Function ${i+1}"><button data-x aria-label="Remove">×</button><span class=er></span></div>`).join('');compile()}
+function compile(){fns=S.f.map((f,i)=>{const er=$$('#fns .er')[i];try{const fn=f.trim()?mathx.compile(f):null;if(er)er.textContent='';return fn}catch(e){if(er)er.textContent=e.message;return null}});LS.set('graph',S);draw()}
+function nice(r){const p=Math.pow(10,Math.floor(Math.log10(r))),m=r/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const{cx,cy,s}=S.v,X=x=>W/2+(x-cx)*s,Y=y=>H/2-(y-cy)*s,x0=cx-W/2/s,x1=cx+W/2/s,y0=cy-H/2/s,y1=cy+H/2/s,st=nice(70/s);
+ let h='';const css=getComputedStyle(document.body),ink=css.color;
+ for(let x=Math.ceil(x0/st)*st;x<=x1;x+=st)h+=`<line x1="${X(x)}" x2="${X(x)}" y1="0" y2="${H}" stroke="${ink}" opacity=".08"/>`+(Math.abs(x)>st/2?`<text x="${X(x)+2}" y="${Math.min(H-4,Math.max(12,Y(0)+13))}" font-size="11" fill="${ink}" opacity=".6">${+x.toPrecision(6)}</text>`:'');
+ for(let y=Math.ceil(y0/st)*st;y<=y1;y+=st)h+=`<line y1="${Y(y)}" y2="${Y(y)}" x1="0" x2="${W}" stroke="${ink}" opacity=".08"/>`+(Math.abs(y)>st/2?`<text x="${Math.min(W-30,Math.max(2,X(0)+3))}" y="${Y(y)-2}" font-size="11" fill="${ink}" opacity=".6">${+y.toPrecision(6)}</text>`:'');
+ h+=`<line x1="${X(0)}" x2="${X(0)}" y1="0" y2="${H}" stroke="${ink}" opacity=".55"/><line y1="${Y(0)}" y2="${Y(0)}" x1="0" x2="${W}" stroke="${ink}" opacity=".55"/>`;
+ fns.forEach((f,i)=>{if(!f)return;let d='',pen=false,py=null;const N=Math.min(1600,W*2);for(let k=0;k<=N;k++){const x=x0+(x1-x0)*k/N;let y;try{y=f(x)}catch(e){y=NaN}
+  if(!Number.isFinite(y)||(py!==null&&Math.abs(y-py)*s>H*3)){pen=false;py=Number.isFinite(y)?y:null;continue}const yy=Math.max(-1e5,Math.min(1e5,Y(y)));d+=(pen?'L':'M')+X(x).toFixed(1)+','+yy.toFixed(1);pen=true;py=y}
+  h+=`<path d="${d}" fill="none" stroke="${COL[i%5]}" stroke-width="2.5"/>`});
+ if(mark){h+=mark.map(m=>`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="5" fill="${m.c}"/>`).join('')}svg.innerHTML=h}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+$('#fns').addEventListener('input',e=>{const r=e.target.closest('[data-i]');if(r){S.f[+r.dataset.i]=e.target.value;compile()}});
+$('#fns').addEventListener('click',e=>{if(e.target.closest('[data-x]')){S.f.splice(+e.target.closest('[data-i]').dataset.i,1);rows()}});
+$('#add').onclick=()=>{if(S.f.length<5){S.f.push('');rows();$$('#fns input').pop().focus()}};
+const zoom=k=>{S.v.s=Math.min(5000,Math.max(.5,S.v.s*k));LS.set('graph',S);draw()};$('#zi').onclick=()=>zoom(1.5);$('#zo').onclick=()=>zoom(1/1.5);$('#rs').onclick=()=>{S.v={cx:0,cy:0,s:40};mark=null;draw()};
+let drag=null;svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx:S.v.cx,cy:S.v.cy,moved:false}});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;if(drag.moved){S.v.cx=drag.cx-dx/S.v.s;S.v.cy=drag.cy+dy/S.v.s;draw()}});
+svg.addEventListener('pointerup',e=>{if(drag&&!drag.moved){const r=svg.getBoundingClientRect(),x=S.v.cx+(e.clientX-r.left-r.width/2)/S.v.s;mark=[];const out=[];
+  fns.forEach((f,i)=>{if(!f)return;try{const y=f(x);if(Number.isFinite(y)){mark.push({x,y,c:COL[i%5]});out.push(`y${i+1} = ${mathx.fmt(y,6)}`)}}catch(_){}});$('#pt').textContent=`x = ${mathx.fmt(x,6)} · ${out.join(' · ')||'no value'}`;draw()}
+ drag=null;LS.set('graph',S)});
+svg.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15)},{passive:false});rows();
+}
+</script>
+
+</div></body></html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#1d3557;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sleep Sounds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Sleep Sounds</h1><div class="sub">Calming noise to sleep, focus or settle a baby, with a sleep timer · by SSXDE_Dler</div></div>
+<style>.snd{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}.snd button{min-height:96px;flex-direction:column;border-radius:14px;font-size:17px}.snd button small{font-weight:400;color:var(--mut);font-size:13px}.snd button.on small{color:inherit}.snd button.on{background:var(--acc);color:var(--on);border-color:var(--acc)}</style>
+<div class="card"><div class="snd" id="snd"></div>
+ <label style="margin-top:14px">Volume<input id="vol" type="range" min="0" max="100" value="50"></label>
+ <div class="g" style="margin-top:6px"><label>Stop after<select id="tm"><option value="0">Keep playing</option><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option></select></label></div>
+ <div class="row"><button class="pri" id="stop">Stop</button><span class="mut" id="left"></span></div>
+ <p class="mut">Keep this page open. On some phones the sound stops when the screen locks. Keep the volume low, especially for babies.</p></div>
+<script>
+{
+const T=[['white','White noise','Even hiss'],['pink','Pink noise','Softer, like steady rain'],['brown','Brown noise','Deep rumble, like a waterfall'],['rain','Rain','Rain on a roof'],['fan','Fan','Air-con / fan hum'],['waves','Ocean waves','Slow rise and fall']];
+let ac,src,gain,lfo,cur=null,end=0,iv;const S=LS.get('sounds',{vol:50,tm:'30'});$('#vol').value=S.vol;$('#tm').value=S.tm;
+$('#snd').innerHTML=T.map(([k,n,d])=>`<button data-k="${k}">${n}<small>${d}</small></button>`).join('');
+function buffer(kind){const len=ac.sampleRate*4,b=ac.createBuffer(2,len,ac.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
+ for(let i=0;i<len;i++){const w=Math.random()*2-1;if(kind==='white')d[i]=w*.3;else if(kind==='brown'||kind==='fan'||kind==='waves'){last=(last+.02*w)/1.02;d[i]=last*3.2}
+  else{b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.09;b6=w*.115926;
+   if(kind==='rain'&&Math.random()<.0009)d[i]+= (Math.random()-.5)*.8}}}return b}
+function stop(){try{src&&src.stop()}catch(e){}try{lfo&&lfo.stop()}catch(e){}src=lfo=null;cur=null;clearInterval(iv);$('#left').textContent='';$$('#snd button').forEach(b=>b.classList.remove('on'))}
+function play(k){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){return}stop();cur=k;
+ src=ac.createBufferSource();src.buffer=buffer(k);src.loop=true;gain=ac.createGain();gain.gain.value=S.vol/100;let node=src;
+ if(k==='fan'){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=500;node.connect(f);node=f}
+ if(k==='rain'){const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=400;node.connect(f);node=f}
+ if(k==='waves'){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=900;node.connect(f);node=f;const g2=ac.createGain();g2.gain.value=.55;lfo=ac.createOscillator();lfo.frequency.value=.09;const lg=ac.createGain();lg.gain.value=.45;lfo.connect(lg);lg.connect(g2.gain);lfo.start();node.connect(g2);node=g2}
+ node.connect(gain);gain.connect(ac.destination);src.start();$$('#snd button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ const m=+$('#tm').value;end=m?Date.now()+m*6e4:0;clearInterval(iv);if(end)iv=setInterval(()=>{const l=end-Date.now();if(l<=0){stop();return}$('#left').textContent=`Stops in ${Math.ceil(l/6e4)} min`;if(l<10000)gain.gain.value=S.vol/100*l/10000},1000)}
+$('#snd').onclick=e=>{const b=e.target.closest('[data-k]');if(b){if(cur===b.dataset.k)stop();else play(b.dataset.k)}};
+$('#vol').oninput=()=>{S.vol=+$('#vol').value;LS.set('sounds',S);if(gain)gain.gain.value=S.vol/100};$('#tm').onchange=()=>{S.tm=$('#tm').value;LS.set('sounds',S);if(cur)play(cur)};$('#stop').onclick=stop;
+}
+</script>
+
+</div></body></html>

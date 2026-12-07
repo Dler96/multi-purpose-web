@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#023e8a;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overtime Pay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Overtime Pay</h1><div class="sub">Overtime pay at the minimum rates set by Malaysia&#x27;s Employment Act 1955 · by SSXDE_Dler</div></div>
+<div class="cols"><div class="card"><div class="g"><label>Monthly salary (RM)<input id="sal" type="number" inputmode="decimal"></label><label>Normal hours per day<input id="hrs" type="number" inputmode="decimal" step="0.5"></label></div>
+ <h2 style="margin-top:14px">Overtime hours this month</h2><div class="g"><label>On normal work days (× 1.5)<input id="o1" type="number" inputmode="decimal" step="0.5"></label>
+ <label>On rest days, after normal hours (× 2)<input id="o2" type="number" inputmode="decimal" step="0.5"></label><label>On public holidays, after normal hours (× 3)<input id="o3" type="number" inputmode="decimal" step="0.5"></label></div></div>
+<div class="card res"><div class="mut">Overtime pay</div><div class="big" id="tot"></div><div class="kv" id="kv"></div>
+ <p class="note" style="margin-top:12px">Minimum rates under the Employment Act 1955: daily rate = monthly salary ÷ 26, hourly rate = daily rate ÷ normal hours. Work during normal hours on a rest day or public holiday is paid separately (by days, not hours) and is not included here. Your contract may pay more.</p></div></div>
+<script>
+{
+const ids=['sal','hrs','o1','o2','o3'];const S=LS.get('ot',{sal:2600,hrs:8,o1:10,o2:0,o3:0});ids.forEach(k=>$('#'+k).value=S[k]);
+function calc(){const v={};ids.forEach(k=>{v[k]=num($('#'+k).value);S[k]=$('#'+k).value});LS.set('ot',S);const orp=v.sal/26,hrp=v.hrs?orp/v.hrs:0,p1=hrp*1.5*v.o1,p2=hrp*2*v.o2,p3=hrp*3*v.o3;
+ $('#tot').textContent=rm(p1+p2+p3);$('#kv').innerHTML=[['Daily rate (÷ 26)',rm(orp)],['Hourly rate',rm(hrp)],[`Normal day OT (${v.o1} h × 1.5)`,rm(p1)],[`Rest day OT (${v.o2} h × 2)`,rm(p2)],[`Public holiday OT (${v.o3} h × 3)`,rm(p3)],['Salary + overtime',rm(v.sal+p1+p2+p3)]].map(([k,x])=>`<span>${k}</span><b>${x}</b>`).join('')}
+document.addEventListener('input',calc);calc();
+}
+</script>
+
+</div></body></html>

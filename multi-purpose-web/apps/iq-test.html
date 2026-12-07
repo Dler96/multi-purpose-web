@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quotient IQ Test</title>
+<style>:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}</style>
+<script>/* MULTI-PURPOSE Web: follow the site's light/dark choice */(()=>{try{const P=window.parent!==window?window.parent.document.documentElement:null;if(!P)return;const sync=()=>{const t=P.dataset.theme;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};sync();new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['data-theme']})}catch(e){}})();</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: calm, clinical, trustworthy — a psychometric test booklet, not a quiz game.
+   IDEA: the printed test booklet + bubble answer sheet + the normal-curve score report.
+   PICTURE: the bell curve with SD bands (intro) and your score on it (report); each item is its own picture.
+   COLOUR and TYPE: white paper, near-black ink, one ultramarine accent; Spectral headings, Inter body.
+   LAYOUT: single centred column ≤1000px; test view = header strip, item, answer bubbles, navigator. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf5);--ac:light-dark(#1d2bd8,#8f99ff);--acs:light-dark(#e8eafd,#1b1f45);--mut:light-dark(#62656f,#9c9fb3);--line:light-dark(#e3e4ea,#262838);--pap:light-dark(#f6f7fb,#141627);--mid:light-dark(#9da1ae,#6d7189);--ok:light-dark(#0a7a45,#4fd394);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(34px,5.5vw,52px)}h2{font-size:clamp(24px,3.4vw,32px)}h3{font-size:20px}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--ac)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding:clamp(28px,4vw,56px) 0}
+.band+.band{border-top:1px solid var(--line)}
+.lede{font-size:18px;color:var(--mut)}
+.btn{appearance:none;border:0;border-radius:10px;padding:0 22px;min-height:48px;font:600 16px Inter,sans-serif;background:var(--ac);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,.opt:focus-visible,.dot:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.fig{position:relative;min-height:260px;margin:8px 0 4px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;color:var(--mut);margin:0 0 22px}
+.facts b{color:var(--ink);font-weight:600}
+.subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:18px}
+.sub{background:var(--pap);border-radius:12px;padding:16px}
+.sub h3{margin-bottom:6px}.sub p{margin:0;color:var(--mut);font-size:15px}
+.notes{columns:2 300px;column-gap:40px}.notes p{break-inside:avoid}
+.small{font-size:14px;color:var(--mut)}
+/* test */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;gap:14px;align-items:center;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.bar .sec{font-weight:600}.bar .qn{color:var(--mut)}
+.timer{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.timer.low{color:var(--bad)}
+.prog{height:4px;background:var(--line)}.prog i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.tip{color:var(--mut);margin:22px 0 10px}
+.prompt{font-size:19px;margin:0 0 18px;max-width:60ch}
+.series{font-family:Spectral,Georgia,serif;font-size:clamp(28px,5vw,44px);letter-spacing:.02em;margin:6px 0 24px;overflow-wrap:anywhere}
+.mx{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,360px);border:2px solid var(--ink);margin:0 0 24px}
+.mc{aspect-ratio:1;border:1px solid var(--line);display:grid;place-items:center}
+.mc svg{width:86%;height:86%}
+.mc.q{font:600 40px Spectral,serif;color:var(--ac);background:var(--acs)}
+svg .s,svg.f0 *{fill:var(--bg);stroke:var(--ink);stroke-width:2.6}
+svg.f1 *{fill:var(--mid);stroke:var(--ink);stroke-width:2.6}
+svg.f2 *{fill:var(--ink);stroke:var(--ink);stroke-width:2.6}
+svg.poly rect{fill:var(--ink);stroke:var(--bg);stroke-width:1.5}
+.target{width:min(60%,220px);aspect-ratio:1;background:var(--pap);border-radius:12px;padding:14px;margin:0 0 24px}
+.target svg{width:100%;height:100%}
+.opts{display:grid;gap:12px;margin-bottom:24px}
+.opts.mx6{grid-template-columns:repeat(3,minmax(0,140px))}
+.opts.txt{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts.rot4{grid-template-columns:repeat(4,minmax(0,150px))}
+.opt{appearance:none;display:flex;align-items:center;gap:12px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:56px;font:16px Inter,sans-serif;text-align:left;cursor:pointer}
+.opt:hover{border-color:var(--mid)}
+.opt .lt{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--mid);display:grid;place-items:center;font-weight:600;font-size:14px}
+.opt.on{border-color:var(--ac);background:var(--acs)}.opt.on .lt{background:var(--ac);border-color:var(--ac);color:#fff}
+.mx6 .opt,.rot4 .opt{flex-direction:column;padding:10px}
+.mx6 .ob,.rot4 .ob{width:100%;aspect-ratio:1}.ob svg{width:100%;height:100%;display:block}
+.nav{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;padding-bottom:20px}
+.dots{display:flex;flex-wrap:wrap;gap:6px;padding:14px 0 40px;border-top:1px solid var(--line)}
+.dot{appearance:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--mut);font:600 12px Inter,sans-serif;cursor:pointer}
+.dot.a{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot.cur{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+.dots .gap{width:12px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;place-items:center;padding:16px;z-index:20}
+.modal.show{display:grid}
+.card{background:var(--bg);border-radius:14px;padding:24px;max-width:420px;width:100%}
+/* results */
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 32px;align-items:end}
+.big{font:600 clamp(72px,14vw,128px)/0.9 Spectral,serif;color:var(--ac);font-variant-numeric:tabular-nums}
+.cls{font:500 26px Spectral,serif}
+.meters{display:grid;gap:14px;margin-top:10px}
+.m .l{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.m .t{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:6px}.m .t i{display:block;height:100%;background:var(--ac)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut)}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ok{color:var(--ok);font-weight:600}.no{color:var(--bad);font-weight:600}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.hide{display:none!important}
+footer{color:var(--mut);font-size:14px;padding:28px 0 40px}
+@media(max-width:600px){.opts.txt{grid-template-columns:1fr}.opts.mx6{grid-template-columns:repeat(3,minmax(0,1fr))}.opts.rot4{grid-template-columns:repeat(2,minmax(0,1fr))}.score{grid-template-columns:1fr}.fig{min-height:210px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(min-width:0px){.opts.txt.sh{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<main id="intro">
+  <section class="band"><div class="wrap">
+    <h1>Quotient: an open reasoning test that estimates your IQ</h1>
+    <p class="lede">37 original puzzles across the four item types used by the public-domain International Cognitive Ability Resource (ICAR). Your answers are scored with an item-response model and reported on the standard deviation-IQ scale: mean 100, SD 15.</p>
+    <div class="facts"><span><b>37</b> questions</span><span><b>4</b> subtests</span><span><b>30 min</b> time limit</span><span>Ages <b>16+</b></span><span>Runs in your browser, nothing is uploaded</span></div>
+    <div class="row"><button class="btn" id="start">Start the test</button><button class="btn ghost hide" id="resume">Resume where I left off</button></div>
+    <div class="fig" aria-label="Normal distribution of IQ scores"><svg id="curve0"></svg></div>
+    <p class="small">How IQ scores spread in the population: about 68% of people score between 85 and 115, and about 95% between 70 and 130.</p>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <h2>What you will see</h2>
+    <div class="subs">
+      <div class="sub"><h3>Matrix reasoning</h3><p>10 items. Complete a 3×3 grid of shapes whose shape, number, shading, size or turn follow rules across rows and columns.</p></div>
+      <div class="sub"><h3>Number &amp; letter series</h3><p>10 items. Find the rule behind a sequence and choose what comes next.</p></div>
+      <div class="sub"><h3>Verbal reasoning</h3><p>11 items. Analogies, codes, ordering and short logic problems. Everyday English only.</p></div>
+      <div class="sub"><h3>Spatial rotation</h3><p>6 items. Tell a shape turned on the page apart from its mirror image.</p></div>
+    </div>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <h2>How the score is worked out, and what it can't tell you</h2>
+    <div class="notes">
+      <p><b>The scale.</b> Modern tests use the deviation IQ: your result is placed on a normal curve with a mean of 100 and a standard deviation of 15, so 115 means one SD above average. Labels follow the bands used by current Wechsler scales (Average 90–109, High average 110–119, and so on).</p>
+      <p><b>The item types.</b> Matrix reasoning, letter and number series, verbal reasoning and three-dimensional rotation are the four original ICAR item types (Condon &amp; Revelle, 2014). Every puzzle here is newly written in that style; none is copied from a published test. Rotation here is done in two dimensions.</p>
+      <p><b>The estimate.</b> Each item carries a difficulty value. Your pattern of right and wrong answers is run through a three-parameter logistic model (with a guessing floor for multiple choice), and the most likely ability is converted to IQ = 100 + 15 × ability. You also get a 90% range showing the uncertainty of a 37-item test.</p>
+      <p><b>The limits.</b> The item difficulties are calibrated estimates, not norms collected from a representative sample, and the test is unproctored. Treat the result as a rough, for-fun approximation. Tiredness, distraction and practice all move it. A clinical IQ (WAIS, Stanford-Binet, Raven's with norms) can only come from a licensed psychologist.</p>
+    </div>
+    <p class="small">Read more: <a href="https://en.wikipedia.org/wiki/IQ_classification" target="_blank" rel="noopener">IQ classification</a> · <a href="https://personality-project.org/revelle/publications/condon.icar.14.pdf" target="_blank" rel="noopener">Condon &amp; Revelle (2014), the ICAR paper</a> · <a href="https://icar-project.org/" target="_blank" rel="noopener">ICAR project</a></p>
+  </div></section>
+  <footer><div class="wrap">Quotient · by SSXDE_Dler</div></footer>
+</main>
+
+<main id="test" class="hide">
+  <div class="bar"><div class="wrap"><span class="sec" id="secname"></span><span class="qn" id="qn"></span><span class="timer" id="timer" aria-live="off"></span></div><div class="prog"><i id="prog"></i></div></div>
+  <div class="wrap">
+    <p class="tip" id="tip"></p>
+    <p class="prompt" id="prompt"></p>
+    <div id="stem"></div>
+    <div class="opts" id="opts" role="group" aria-label="Answer options"></div>
+    <div class="nav"><button class="btn ghost" id="prev">← Previous</button><div class="row"><button class="btn ghost" id="fin">Finish test</button><button class="btn" id="next">Next →</button></div></div>
+    <p class="small">Keys: 1–6 or A–F to answer, ← → to move. You can come back to any question until you finish.</p>
+    <div class="dots" id="dots" aria-label="Question navigator"></div>
+  </div>
+</main>
+
+<main id="res" class="hide">
+  <section class="band"><div class="wrap">
+    <p class="small">Your estimated full-scale IQ</p>
+    <div class="score"><div class="big" id="iq"></div><div><div class="cls" id="cls"></div><p id="ci" style="margin:0"></p><p id="pct" class="small" style="margin:0"></p></div></div>
+    <div class="fig" aria-label="Your score on the IQ distribution"><svg id="curve1"></svg></div>
+    <p class="small" id="edge"></p>
+  </div></section>
+  <section class="band"><div class="wrap">
+    <h2>By subtest</h2>
+    <div class="meters" id="meters"></div>
+    <p class="small" style="margin-top:16px">Subtest bars are raw percent correct; the IQ estimate weights each item by its difficulty, so two people with the same total can get different IQs.</p>
+    <div class="row" style="margin-top:20px"><button class="btn" id="again">Take it again</button><button class="btn ghost" id="copy">Copy result</button><span class="small" id="copied"></span></div>
+  </div></section>
+  <section class="band"><div class="wrap">
+    <details><summary>Review every answer</summary>
+      <table class="stack"><thead><tr><th>#</th><th>Subtest</th><th>You</th><th>Correct</th><th>Why</th></tr></thead><tbody id="review"></tbody></table>
+    </details>
+    <p class="small" style="margin-top:16px">Approximate estimate from an unnormed online test. Not a diagnosis and not a substitute for an assessment by a licensed psychologist.</p>
+  </div></section>
+  <footer><div class="wrap">Quotient · by SSXDE_Dler</div></footer>
+</main>
+
+<div class="modal" id="modal"><div class="card"><h3 id="mt">Finish the test?</h3><p id="mb"></p><div class="row"><button class="btn" id="mok">Finish and score</button><button class="btn ghost" id="mno">Keep going</button></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+//#ITEMS
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,rng){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const SECS=[
+ {id:'mx',name:'Matrix reasoning',tip:'Choose the tile that completes the grid. Rules run across the rows and down the columns.'},
+ {id:'ser',name:'Number & letter series',tip:'Choose what comes next in the sequence.'},
+ {id:'vb',name:'Verbal reasoning',tip:'Choose the best answer. Take each statement as literally true.'},
+ {id:'rot',name:'Spatial rotation',tip:'Which option is the same shape only turned on the page, not flipped over?'}];
+const L='ABCDEF';
+/* ---------- matrices ---------- */
+const RAD=[11,15,19],POS={1:[[0,0]],2:[[-22,0],[22,0]],3:[[0,-20],[-22,18],[22,18]]};
+function shp(s,x,y,r,rot){
+ if(s==='circle')return `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+ if(s==='square'){const h=r*.85;return `<rect x="${x-h}" y="${y-h}" width="${2*h}" height="${2*h}"/>`}
+ let p;
+ if(s==='diamond')p=[[0,-r],[r,0],[0,r],[-r,0]];
+ else if(s==='triangle')p=[[0,-r],[r*.95,r*.75],[-r*.95,r*.75]];
+ else p=[0,1,2,3,4,5].map(k=>[r*Math.cos(k*Math.PI/3),r*Math.sin(k*Math.PI/3)]);
+ const t=s==='triangle'&&rot?` transform="rotate(${rot*90} ${x} ${y})"`:'';
+ return `<polygon points="${p.map(q=>(x+q[0]).toFixed(1)+','+(y+q[1]).toFixed(1)).join(' ')}"${t}/>`;
+}
+const cell=a=>`<svg viewBox="-50 -50 100 100" class="f${a.fill}" aria-hidden="true">${POS[a.count].map(([x,y])=>shp(a.shape,x,y,RAD[a.size],a.rot)).join('')}</svg>`;
+function ev(u,r,c){switch(u.t){case'c':return u.v;case'col':return u.v[c];case'row':return u.v[r];case'd1':return u.v[(r+c)%3];case'd2':return u.v[(r+2*c)%3];case'rot':return (r+c)%4}}
+const ATTR=['shape','count','fill','size','rot'];
+const DOM={shape:['circle','square','triangle','diamond','hex'],count:[1,2,3],fill:[0,1,2],size:[0,1,2],rot:[0,1,2,3]};
+const ANAME={shape:'Shape',count:'Number of shapes',fill:'Shading',size:'Size',rot:'Direction'};
+const RDESC={col:'changes step by step from left to right, the same in every row',row:'is fixed within a row and changes from row to row',d1:'each of three versions appears once in every row and column',d2:'each of three versions appears once in every row and column',rot:'turns 90° clockwise with each step right or down'};
+const vkey=a=>[a.shape,a.count,a.fill,a.size,a.shape==='triangle'?a.rot:0].join('|');
+const MX=[
+ {b:-2.2,shape:{t:'row',v:['circle','square','triangle']},count:{t:'col',v:[1,2,3]},fill:{t:'c',v:2},size:{t:'c',v:1}},
+ {b:-1.6,shape:{t:'d1',v:['circle','square','diamond']},count:{t:'c',v:1},fill:{t:'c',v:0},size:{t:'c',v:2}},
+ {b:-1.1,shape:{t:'c',v:'square'},count:{t:'d1',v:[1,2,3]},fill:{t:'row',v:[0,1,2]},size:{t:'c',v:1}},
+ {b:-0.6,shape:{t:'d1',v:['triangle','circle','hex']},count:{t:'c',v:1},fill:{t:'d2',v:[0,1,2]},size:{t:'c',v:2}},
+ {b:-0.2,shape:{t:'d2',v:['square','diamond','circle']},count:{t:'c',v:1},fill:{t:'c',v:2},size:{t:'col',v:[0,1,2]}},
+ {b:0.2,shape:{t:'d1',v:['circle','square','triangle']},count:{t:'d2',v:[1,2,3]},fill:{t:'c',v:1},size:{t:'c',v:1}},
+ {b:0.6,shape:{t:'c',v:'triangle'},rot:{t:'rot'},count:{t:'d1',v:[1,2,3]},fill:{t:'c',v:2},size:{t:'c',v:1}},
+ {b:1.0,shape:{t:'d2',v:['hex','triangle','square']},count:{t:'c',v:1},fill:{t:'d1',v:[0,1,2]},size:{t:'row',v:[0,1,2]}},
+ {b:1.5,shape:{t:'d1',v:['diamond','circle','square']},count:{t:'d2',v:[1,2,3]},fill:{t:'col',v:[0,1,2]},size:{t:'c',v:1}},
+ {b:2.0,shape:{t:'c',v:'triangle'},rot:{t:'rot'},count:{t:'d2',v:[1,2,3]},fill:{t:'d1',v:[0,1,2]},size:{t:'col',v:[0,1,2]}}];
+function mxItem(sp,i){
+ const rng=mulberry32(101+i*7),rules={rot:{t:'c',v:0},...sp};
+ const grid=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++){const o={};for(const k of ATTR)o[k]=ev(rules[k],r,c);grid.push(o)}
+ const ans=grid[8],cands=[];
+ for(const k of ATTR){if(k==='rot'&&ans.shape!=='triangle')continue;
+  for(const v of DOM[k]){if(v===ans[k])continue;const u=rules[k];cands.push({a:{...ans,[k]:v},p:u.t!=='c'&&(!u.v||u.v.includes(v))?0:1})}}
+ const pool=shuffle(cands,rng).sort((x,y)=>x.p-y.p),seen=new Set([vkey(ans)]),opts=[ans];
+ for(const c of pool){const k=vkey(c.a);if(seen.has(k))continue;seen.add(k);opts.push(c.a);if(opts.length===6)break}
+ const ord=shuffle(opts.map((_,j)=>j),rng);
+ const why=ATTR.filter(k=>rules[k].t!=='c').map(k=>`${ANAME[k]}: ${RDESC[rules[k].t]}.`).join(' ')+' Everything else stays the same.';
+ return {sec:'mx',b:sp.b,kind:'mx6',q:'',stem:`<div class="mx" role="img" aria-label="3 by 3 pattern with the last tile missing">${grid.slice(0,8).map(a=>`<div class="mc">${cell(a)}</div>`).join('')}<div class="mc q">?</div></div>`,opts:ord.map(j=>cell(opts[j])),ans:ord.indexOf(0),why,vis:true};
+}
+/* ---------- text items (first option is correct) ---------- */
+const SER=[
+ {b:-2.0,s:'3, 6, 12, 24, ?',o:['48','36','30','42','96','28'],e:'Each number doubles.'},
+ {b:-1.3,s:'2, 5, 9, 14, 20, ?',o:['27','26','25','28','30','24'],e:'The gaps grow by one: +3, +4, +5, +6, then +7.'},
+ {b:-0.6,s:'B, D, G, K, ?',o:['P','O','N','Q','M','L'],e:'Letter gaps grow: +2, +3, +4, then +5 (K → P).'},
+ {b:0.0,s:'1, 3, 4, 7, 11, 18, ?',o:['29','25','28','36','22','30'],e:'Each term is the sum of the two before it (11 + 18).'},
+ {b:0.1,s:'2, 3, 5, 9, 17, ?',o:['33','25','31','34','26','35'],e:'The gaps double: +1, +2, +4, +8, then +16.'},
+ {b:0.4,s:'Z, X, U, Q, ?',o:['L','M','K','N','O','J'],e:'Stepping back 2, 3, 4, then 5 letters (Q → L).'},
+ {b:0.6,s:'4, 7, 13, 25, 49, ?',o:['97','98','73','96','85','99'],e:'Double, then subtract one (49 × 2 − 1).'},
+ {b:0.8,s:'5, 10, 8, 16, 14, 28, ?',o:['26','56','30','24','32','52'],e:'Alternate ×2 and −2.'},
+ {b:1.3,s:'2, 6, 3, 9, 6, 18, 15, ?',o:['45','30','12','54','36','48'],e:'Alternate ×3 and −3.'},
+ {b:1.6,s:'2A, 4C, 8F, 16J, ?',o:['32O','32N','30O','32P','24O','64O'],e:'Numbers double; letters step +2, +3, +4, then +5 (J → O).'}];
+const VB=[
+ {b:-2.0,q:'Book is to reading as fork is to …',o:['eating','drawing','writing','stirring'],e:'A book is used for reading; a fork is used for eating.'},
+ {b:-1.8,q:'Which word does not belong with the others?',o:['Carrot','Apple','Grape','Cherry','Banana'],e:'A carrot is a vegetable; the rest are fruits.'},
+ {b:-0.9,q:'All bloops are razzies. All razzies are lazzies. Are all bloops definitely lazzies?',o:['Yes','No','Only some of them','There is not enough information'],e:'Every bloop is a razzie, and every razzie is a lazzie, so every bloop is a lazzie.'},
+ {b:-0.2,q:'Thermometer is to temperature as barometer is to …',o:['air pressure','humidity','wind speed','rainfall'],e:'A barometer measures air pressure.'},
+ {b:0.0,q:'Mira is taller than Ana. Ana is taller than Joe. Joe is taller than Kim. Who is the second shortest?',o:['Joe','Ana','Kim','Mira'],e:'From tallest: Mira, Ana, Joe, Kim. Second shortest is Joe.'},
+ {b:0.4,q:'Today is Wednesday. What day is three days after the day before yesterday?',o:['Thursday','Friday','Saturday','Wednesday','Tuesday'],e:'The day before yesterday was Monday; three days later is Thursday.'},
+ {b:0.4,q:'In a code, PLANT is written QMBOU. How is STONE written?',o:['TUPOF','TUPNF','RSNMD','TVPOF','UTPOF'],e:'Each letter moves one place forward: S→T, T→U, O→P, N→O, E→F.'},
+ {b:0.5,q:'Some cats are black. Everything black absorbs heat. Which statement must be true?',o:['Some cats absorb heat','All cats absorb heat','Only black cats absorb heat','Nothing that absorbs heat is a cat'],e:'The black cats absorb heat, so at least some cats do. Nothing is said about the other cats.'},
+ {b:0.9,q:'A is B’s brother. B is C’s sister. C is D’s father. How is A related to D?',o:['Uncle','Father','Brother','Grandfather','Cousin'],e:'A, B and C are siblings, and C is D’s father, so A is D’s uncle.'},
+ {b:1.0,q:'No reptiles have fur. All snakes are reptiles. Some pets have fur. Which statement must be true?',o:['No snake has fur','Some pets are snakes','No pets are snakes','Some snakes are pets'],e:'Snakes are reptiles and no reptile has fur. The statements say nothing certain about pets being snakes.'},
+ {b:1.2,q:'Five friends sit in a row. Dee is at the far left. Ana is somewhere left of Ben. Cal is somewhere right of Ben. Eve sits between Ben and Cal. Who sits in the middle seat?',o:['Ben','Eve','Ana','Cal','Dee'],e:'Dee is first, then Ana, Ben, Eve, Cal in that order. Ben is in seat 3.'}];
+function txtItem(sec,sp,i,stem,q){
+ const rng=mulberry32(707+i*13),ord=shuffle(sp.o.map((_,j)=>j),rng);
+ return {sec,b:sp.b,kind:sec==='ser'?'txt sh':'txt',q,stem,opts:ord.map(j=>esc(sp.o[j])),ans:ord.indexOf(0),why:sp.e,vis:false};
+}
+/* ---------- rotation ---------- */
+const ROT=[
+ {b:-1.2,c:[[0,0],[0,1],[0,2],[1,2]]},
+ {b:-0.6,c:[[1,0],[2,0],[0,1],[1,1],[1,2]]},
+ {b:-0.1,c:[[0,0],[0,1],[0,2],[1,2],[1,3]]},
+ {b:0.4,c:[[0,0],[1,0],[1,1],[2,1],[2,2],[2,3]]},
+ {b:0.9,c:[[0,0],[1,0],[2,0],[2,1],[1,2],[2,2],[3,2]]},
+ {b:1.4,c:[[0,1],[1,1],[1,0],[2,0],[3,0],[3,1],[3,2],[4,2]]}];
+const norm=cs=>{const mx=Math.min(...cs.map(p=>p[0])),my=Math.min(...cs.map(p=>p[1]));return cs.map(([x,y])=>[x-mx,y-my]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])};
+const r90=cs=>norm(cs.map(([x,y])=>[-y,x]));
+const mir=cs=>norm(cs.map(([x,y])=>[-x,y]));
+const pk=cs=>norm(cs).map(p=>p.join(',')).join(';');
+const rk=(cs,k)=>{for(let i=0;i<k;i++)cs=r90(cs);return norm(cs)};
+function poly(cs){cs=norm(cs);const w=Math.max(...cs.map(p=>p[0]))+1,h=Math.max(...cs.map(p=>p[1]))+1,u=80/Math.max(w,h),ox=(100-w*u)/2,oy=(100-h*u)/2;
+ return `<svg viewBox="0 0 100 100" class="poly" aria-hidden="true">${cs.map(([x,y])=>`<rect x="${(ox+x*u).toFixed(1)}" y="${(oy+y*u).toFixed(1)}" width="${u.toFixed(1)}" height="${u.toFixed(1)}"/>`).join('')}</svg>`}
+function rotItem(sp,i){
+ const rng=mulberry32(303+i*11),t=rk(sp.c,Math.floor(rng()*4)),k=1+Math.floor(rng()*3),good=rk(t,k);
+ const seen=new Set([pk(good)]),bad=[];
+ for(const j of shuffle([0,1,2,3],rng)){const m=rk(mir(t),j),key=pk(m);if(!seen.has(key)){seen.add(key);bad.push(m)}}
+ const opts=[good,...bad.slice(0,3)],ord=shuffle(opts.map((_,j)=>j),rng);
+ return {sec:'rot',b:sp.b,kind:'rot4',q:'',stem:`<div class="target" role="img" aria-label="Target shape">${poly(t)}</div>`,opts:ord.map(j=>poly(opts[j])),ans:ord.indexOf(0),why:`The correct option is the target turned ${k*90}° clockwise. The others are mirror images, which no turn can produce.`,vis:true};
+}
+function buildItems(){
+ return [...MX.map(mxItem),
+  ...SER.map((s,i)=>txtItem('ser',s,i,`<div class="series" aria-label="Sequence">${esc(s.s)}</div>`,'')),
+  ...VB.map((s,i)=>txtItem('vb',s,i+50,'',s.q)),
+  ...ROT.map(rotItem)];
+}
+/* ---------- scoring: 3PL with N(0,1) prior, EAP ---------- */
+const A=1.3;
+function estimate(items,resp){
+ let sw=0,sm=0,ss=0;
+ for(let th=-4;th<=4.0001;th+=0.02){
+  let lp=-th*th/2;
+  items.forEach((it,i)=>{const c=1/it.opts.length,p=c+(1-c)/(1+Math.exp(-A*(th-it.b)));lp+=Math.log(resp[i]===it.ans?p:1-p)});
+  const w=Math.exp(lp);sw+=w;sm+=w*th;ss+=w*th*th}
+ const m=sm/sw;return {theta:m,sd:Math.sqrt(Math.max(ss/sw-m*m,0))};
+}
+function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x))}
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+const CL=[[130,'Extremely high'],[120,'Very high'],[110,'High average'],[90,'Average'],[80,'Low average'],[70,'Very low'],[-1e9,'Extremely low']];
+const label=iq=>CL.find(c=>iq>=c[0])[1];
+//#END
+const ITEMS=buildItems(),N=ITEMS.length,TOTAL=30*60,KEY='quotient-v1';
+let st=null,tick=null;
+const fresh=()=>({ans:Array(N).fill(-1),i:0,el:0,done:false});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.ans)&&s.ans.length===N)return s}catch(e){}return null}
+function show(id){for(const v of['intro','test','res'])$('#'+v).classList.toggle('hide',v!==id);window.scrollTo(0,0);redraw()}
+/* ---------- curve ---------- */
+function curve(svg,mk){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const lo=40,hi=160,x=v=>(v-lo)/(hi-lo)*W,base=H-30,pdf=v=>Math.exp(-(((v-100)/15)**2)/2),y=p=>base-p*(base-(mk?44:12));
+ const area=(a,b)=>{let d=`M${x(a).toFixed(1)},${base}`;for(let v=a;v<=b+0.001;v+=1)d+=`L${x(v).toFixed(1)},${y(pdf(v)).toFixed(1)}`;return d+`L${x(b).toFixed(1)},${base}Z`};
+ const bands=[[40,55,.06],[55,70,.12],[70,85,.22],[85,100,.36],[100,115,.36],[115,130,.22],[130,145,.12],[145,160,.06]];
+ const pcs={55:'2.1%',70:'13.6%',85:'34.1%',100:'34.1%',115:'13.6%',130:'2.1%'};
+ let s=bands.map(([a,b,o])=>`<path d="${area(a,b)}" fill="var(--ac)" fill-opacity="${o}"/>`).join('');
+ s+=`<path d="${area(lo,hi).replace(/Z$/,'')}" fill="none" stroke="var(--ink)" stroke-width="1.5"/><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--ink)"/>`;
+ const narrow=W<480;
+ for(const v of[55,70,85,100,115,130,145]){if(narrow&&(v===55||v===145))continue;s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${base}" y2="${base+5}" stroke="var(--ink)"/><text x="${x(v)}" y="${base+20}" text-anchor="middle" font-size="13" fill="var(--mut)">${v}</text>`}
+ if(!narrow&&!mk)for(const k in pcs){const v=+k+7.5;s+=`<text x="${x(v)}" y="${Math.min(y(pdf(v))+22,base-8)}" text-anchor="middle" font-size="13" fill="var(--ink)">${pcs[k]}</text>`}
+ if(mk){const cx=x(Math.max(lo,Math.min(hi,mk.iq)));
+  s+=`<rect x="${x(Math.max(lo,mk.lo))}" y="34" width="${Math.max(2,x(Math.min(hi,mk.hi))-x(Math.max(lo,mk.lo)))}" height="${base-34}" fill="var(--ac)" fill-opacity=".14"/>`;
+  s+=`<line x1="${cx}" x2="${cx}" y1="26" y2="${base}" stroke="var(--ac)" stroke-width="3"/><circle cx="${cx}" cy="${y(pdf(mk.iq))}" r="6" fill="var(--ac)"/>`;
+  const anchor=cx<70?'start':cx>W-70?'end':'middle';
+  s+=`<text x="${cx}" y="16" text-anchor="${anchor}" font-size="14" font-weight="600" fill="var(--ac)">You · ${mk.iq}</text>`}
+ svg.innerHTML=s;
+}
+let lastMk=null;
+function redraw(){if(!$('#intro').classList.contains('hide'))curve($('#curve0'));if(!$('#res').classList.contains('hide')&&lastMk)curve($('#curve1'),lastMk)}
+const ro=new ResizeObserver(redraw);ro.observe($('#curve0'));ro.observe($('#curve1'));
+/* ---------- test ---------- */
+const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function paintTimer(){const left=Math.max(0,TOTAL-st.el);$('#timer').textContent=`${fmt(left)} left`;$('#timer').classList.toggle('low',left<=120)}
+function render(){
+ const it=ITEMS[st.i],sec=SECS.find(s=>s.id===it.sec);
+ $('#secname').textContent=sec.name;$('#qn').textContent=`Question ${st.i+1} of ${N}`;$('#tip').textContent=sec.tip;
+ $('#prompt').textContent=it.q;$('#prompt').classList.toggle('hide',!it.q);
+ $('#stem').innerHTML=it.stem;
+ $('#opts').className='opts '+it.kind;
+ $('#opts').innerHTML=it.opts.map((o,j)=>`<button class="opt${st.ans[st.i]===j?' on':''}" data-j="${j}" aria-pressed="${st.ans[st.i]===j}" aria-label="Option ${L[j]}"><span class="lt">${L[j]}</span><span class="ob">${o}</span></button>`).join('');
+ $('#prev').disabled=st.i===0;$('#next').textContent=st.i===N-1?'Review & finish':'Next →';
+ const answered=st.ans.filter(a=>a>=0).length;$('#prog').style.width=(answered/N*100)+'%';
+ let d='',prev='';ITEMS.forEach((t,j)=>{if(prev&&t.sec!==prev)d+='<span class="gap"></span>';prev=t.sec;d+=`<button class="dot${st.ans[j]>=0?' a':''}${j===st.i?' cur':''}" data-i="${j}" aria-label="Go to question ${j+1}">${j+1}</button>`});
+ $('#dots').innerHTML=d;paintTimer();
+}
+function pick(j){if(j<0||j>=ITEMS[st.i].opts.length)return;st.ans[st.i]=st.ans[st.i]===j?-1:j;save();render()}
+function go(i){st.i=Math.max(0,Math.min(N-1,i));save();render();$('#test .wrap').scrollIntoView({block:'start'})}
+function startTimer(){clearInterval(tick);tick=setInterval(()=>{if(st.done)return clearInterval(tick);st.el++;if(st.el%5===0)save();paintTimer();if(st.el>=TOTAL)finish()},1000)}
+function begin(s){st=s;show('test');render();startTimer()}
+function ask(){const left=N-st.ans.filter(a=>a>=0).length;$('#mb').textContent=left?`You have ${left} unanswered question${left>1?'s':''}. Unanswered questions count as wrong.`:'All questions are answered. You can still go back and check them.';$('#modal').classList.add('show');$('#mok').focus()}
+function finish(){$('#modal').classList.remove('show');clearInterval(tick);st.done=true;save();results()}
+/* ---------- results ---------- */
+function results(){
+ const {theta,sd}=estimate(ITEMS,st.ans);
+ const iq=Math.round(100+15*theta),lo=Math.round(100+15*(theta-1.645*sd)),hi=Math.round(100+15*(theta+1.645*sd));
+ const pct=Phi((iq-100)/15)*100,right=ITEMS.filter((t,i)=>st.ans[i]===t.ans).length;
+ $('#iq').textContent=iq;$('#cls').textContent=label(iq);
+ $('#ci').textContent=`90% range ${lo}–${hi} · ${right} of ${N} correct`;
+ $('#pct').textContent=pct>=99.5?'Higher than over 99% of the reference population':pct<0.5?'Lower than over 99% of the reference population':`Higher than about ${Math.round(pct)}% of the reference population`;
+ $('#edge').textContent=right>=N-1?'You reached the ceiling of this test, so your true score may be higher than shown.':right<=6?'Scores this low on a multiple-choice test are close to chance level and are not informative.':'The shaded band is the range your score most likely falls in. A longer test would narrow it.';
+ lastMk={iq,lo,hi};
+ $('#meters').innerHTML=SECS.map(s=>{const its=ITEMS.map((t,i)=>[t,i]).filter(([t])=>t.sec===s.id),c=its.filter(([t,i])=>st.ans[i]===t.ans).length,p=Math.round(c/its.length*100);
+  return `<div class="m"><div class="l"><span>${s.name}</span><span>${c} / ${its.length}</span></div><div class="t"><i style="width:${p}%"></i></div></div>`}).join('');
+ $('#review').innerHTML=ITEMS.map((t,i)=>{const a=st.ans[i],ok=a===t.ans,sec=SECS.find(s=>s.id===t.sec).name;
+  return `<tr><td class="n">${i+1}</td><td>${sec}</td><td class="${ok?'ok':'no'}">${a<0?'—':L[a]} ${ok?'✓':'✗'}</td><td>${L[t.ans]}${t.vis?'':` · ${t.opts[t.ans]}`}</td><td>${esc(t.why)}</td></tr>`}).join('');
+ $('#copy').onclick=()=>{const txt=`Quotient IQ test: estimated IQ ${iq} (${label(iq)}), 90% range ${lo}–${hi}, ${right}/${N} correct.`;try{navigator.clipboard.writeText(txt).then(()=>$('#copied').textContent='Copied',()=>$('#copied').textContent=txt)}catch(e){$('#copied').textContent=txt}};
+ show('res');
+}
+/* ---------- events ---------- */
+$('#start').onclick=()=>begin(fresh());
+$('#resume').onclick=()=>{const s=load();if(s)s.done?(st=s,results()):begin(s)};
+$('#opts').onclick=e=>{const b=e.target.closest('.opt');if(b)pick(+b.dataset.j)};
+$('#dots').onclick=e=>{const b=e.target.closest('.dot');if(b)go(+b.dataset.i)};
+$('#prev').onclick=()=>go(st.i-1);
+$('#next').onclick=()=>st.i===N-1?ask():go(st.i+1);
+$('#fin').onclick=ask;$('#mok').onclick=finish;$('#mno').onclick=()=>$('#modal').classList.remove('show');
+$('#again').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}lastMk=null;begin(fresh())};
+document.addEventListener('keydown',e=>{
+ if($('#test').classList.contains('hide')||$('#modal').classList.contains('show')||e.metaKey||e.ctrlKey||e.altKey)return;
+ const k=e.key.toLowerCase();
+ if(/^[1-6]$/.test(k))pick(+k-1);else if(/^[a-f]$/.test(k))pick(k.charCodeAt(0)-97);
+ else if(k==='arrowright')st.i===N-1?ask():go(st.i+1);else if(k==='arrowleft')go(st.i-1);
+});
+const saved=load();if(saved&&(saved.done||saved.ans.some(a=>a>=0))){$('#resume').classList.remove('hide');$('#resume').textContent=saved.done?'See my last result':'Resume where I left off'}
+redraw();
+}
+</script>
+</body>
+</html>

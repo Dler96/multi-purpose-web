@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#0077b6;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tally Counter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Tally Counter</h1><div class="sub">Count anything with big tap buttons: people, stock, laps, reps · by SSXDE_Dler</div></div>
+<style>.ct{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}.ct .hd{display:flex;gap:8px;align-items:center}.ct .hd input{flex:1;font-weight:700}
+.ct .tap{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;margin-top:8px}.ct .tap button{min-height:110px;font-size:30px;border-radius:12px}
+.ct .plus{background:var(--acc);color:var(--on);border-color:var(--acc);font:800 clamp(48px,14vw,80px)/1 Archivo,system-ui!important;font-variant-numeric:tabular-nums}
+.ct .sm{min-height:36px;padding:2px 10px;font-size:13px}</style>
+<div id="list"></div>
+<div class="row"><button class="pri" id="add">+ Add counter</button><label style="color:var(--ink)"><input type="checkbox" id="vib"> Vibrate on tap (if your phone allows)</label></div>
+<script>
+{
+let S=LS.get('tally',{c:[{id:uid(),n:'Counter',v:0,step:1,goal:0}],vib:true});$('#vib').checked=S.vib;
+const save=()=>LS.set('tally',S);
+function draw(){$('#list').innerHTML=S.c.map(c=>`<div class=ct data-id="${c.id}"><div class=hd><input data-f=n value="${esc(c.n)}" aria-label="Counter name"><label style="width:90px">Step<input data-f=step type=number inputmode=numeric value="${c.step}"></label><label style="width:90px">Goal<input data-f=goal type=number inputmode=numeric value="${c.goal||''}"></label></div>
+ <div class=tap><button data-a=minus aria-label="Minus">−</button><button class=plus data-a=plus aria-label="Add">${c.v.toLocaleString()}</button></div>
+ <div class=row>${c.goal?`<span class="${c.v>=c.goal?'up':'mut'}" style="font-weight:700">${c.v>=c.goal?'Goal reached ✓':`${(c.goal-c.v).toLocaleString()} to go`}</span>`:''}<button class=sm data-a=reset>Reset</button><button class=sm data-a=del>Delete</button></div></div>`).join('')}
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-a]'),row=e.target.closest('[data-id]');if(!b||!row)return;const c=S.c.find(x=>x.id===row.dataset.id);
+ if(b.dataset.a==='plus'){c.v+=c.step||1;if(S.vib)try{navigator.vibrate&&navigator.vibrate(c.goal&&c.v===c.goal?[60,60,60]:15)}catch(e){}}
+ if(b.dataset.a==='minus')c.v-=c.step||1;if(b.dataset.a==='reset')c.v=0;if(b.dataset.a==='del'){S.c=S.c.filter(x=>x!==c);if(!S.c.length)S.c.push({id:uid(),n:'Counter',v:0,step:1,goal:0})}save();draw()});
+$('#list').addEventListener('change',e=>{const f=e.target.dataset.f,row=e.target.closest('[data-id]');if(!f)return;const c=S.c.find(x=>x.id===row.dataset.id);c[f]=f==='n'?e.target.value:Math.trunc(num(e.target.value));if(f==='step'&&!c.step)c.step=1;save();draw()});
+$('#add').onclick=()=>{S.c.push({id:uid(),n:'Counter '+(S.c.length+1),v:0,step:1,goal:0});save();draw()};$('#vib').onchange=()=>{S.vib=$('#vib').checked;save()};draw();
+}
+</script>
+
+</div></body></html>

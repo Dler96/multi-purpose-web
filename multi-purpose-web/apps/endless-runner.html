@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#606c38;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Endless Runner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Endless Runner</h1><div class="sub">Jump over cactus and birds. It gets faster and faster · by SSXDE_Dler</div></div>
+<script src="game.js"></script>
+<div class="row" style="margin-top:0;justify-content:space-between"><b id="sc" style="font-size:18px"></b><button id="mu"></button></div>
+<div id="box" style="margin-top:8px"></div><p class="mut" style="text-align:center">Tap (or Space) to jump. Hold for a higher jump. Swipe down to duck.</p>
+<script>
+{
+const W=600,H=260,GY=210,cv=G.canvas($('#box'),W,H),x=cv.x;let r,obs,sp,dist,state='ready',hold=false,t=0,night=0;
+function reset(){r={y:GY,v:0,duck:false};obs=[];sp=320;dist=0;t=0;state='ready';hud()}
+const score=()=>Math.floor(dist/10);function hud(){$('#sc').textContent=`Score ${score()} · Best ${G.best('runner')}`}
+function jump(){if(state==='over'){reset();return}if(state==='ready')state='play';if(r.y>=GY){r.v=-640;G.beep(600,.05,'triangle')}}
+cv.c.addEventListener('pointerdown',e=>{e.preventDefault();hold=true;jump()});addEventListener('pointerup',()=>{hold=false});
+let sy=null;cv.c.addEventListener('pointerdown',e=>sy=e.clientY);cv.c.addEventListener('pointermove',e=>{if(sy!==null&&e.clientY-sy>30){r.duck=true}});addEventListener('pointerup',()=>{sy=null;r.duck=false});
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();if(!e.repeat){hold=true;jump()}}if(e.key==='ArrowDown')r.duck=true});addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowUp')hold=false;if(e.key==='ArrowDown')r.duck=false});
+G.loop(dt=>{t+=dt;if(state==='play'){dist+=sp*dt;sp+=6*dt;r.v+=(hold&&r.v<0?1500:2600)*dt;r.y=Math.min(GY,r.y+r.v*dt);if(r.y>=GY)r.v=0;
+  if(!obs.length||obs[obs.length-1].x<W-(260+G.rnd(240))){const bird=score()>150&&Math.random()<.3;obs.push(bird?{x:W+20,y:GY-(Math.random()<.5?40:75),w:34,h:20,b:1}:{x:W+20,y:GY,w:16+G.rnd(3)*12,h:30+G.rnd(25),b:0})}
+  obs.forEach(o=>o.x-=sp*dt);obs=obs.filter(o=>o.x>-60);const rh=r.duck&&r.y>=GY?24:44,rx=60;
+  if(obs.some(o=>rx+28>o.x+3&&rx<o.x+o.w-3&&r.y>(o.b?o.y-o.h:o.y-o.h)+4&&r.y-rh<(o.b?o.y:o.y)-2)){state='over';G.beep(140,.4,'sawtooth');G.vib(200);G.best('runner',score())}
+  if(score()%100===0&&score())G.beep(1200,.03);hud();night=Math.floor(score()/400)%2}
+ x.fillStyle=night?'#1b263b':'#f7f7f2';x.fillRect(0,0,W,H);const ink=night?'#e0e1dd':'#3a3a3a';x.fillStyle=ink;x.fillRect(0,GY,W,2);
+ for(let i=0;i<20;i++){x.fillRect(((i*67-dist*.9)%W+W)%W,GY+10+(i%3)*8,4+i%4*3,2)}
+ obs.forEach(o=>{x.fillStyle=o.b?(night?'#e0e1dd':'#555'):'#2d6a4f';if(o.b){const f=Math.sin(t*14)>0;x.beginPath();x.moveTo(o.x,o.y-10);x.lineTo(o.x+34,o.y-12);x.lineTo(o.x+12,o.y-(f?24:0));x.fill();x.fillRect(o.x,o.y-14,22,8)}
+  else{x.fillRect(o.x,o.y-o.h,o.w,o.h);x.fillRect(o.x-6,o.y-o.h*.65,6,12);x.fillRect(o.x+o.w,o.y-o.h*.55,6,12)}});
+ const rh=r.duck&&r.y>=GY?24:44,leg=state==='play'&&r.y>=GY?Math.sin(t*22):0;x.fillStyle=ink;x.fillRect(60,r.y-rh,28,rh-8);x.fillRect(70,r.y-rh-14,24,18);x.fillStyle=night?'#1b263b':'#fff';x.fillRect(86,r.y-rh-10,4,4);x.fillStyle=ink;
+ x.fillRect(64,r.y-8,6,8+leg*3);x.fillRect(78,r.y-8,6,8-leg*3);
+ x.fillStyle=ink;x.font='bold 20px ui-monospace,monospace';x.textAlign='right';x.fillText(String(score()).padStart(5,'0'),W-14,30);x.textAlign='center';
+ if(state==='ready'){x.font='bold 22px Archivo,sans-serif';x.fillText('Tap to start running',W/2,H/2-20)}if(state==='over'){x.font='bold 30px Archivo,sans-serif';x.fillText('Game over',W/2,H/2-30);x.font='18px Archivo,sans-serif';x.fillText('Tap to run again',W/2,H/2)}});
+G.muteBtn($('#mu'));reset();
+}
+</script>
+
+</div></body></html>

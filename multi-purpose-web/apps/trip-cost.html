@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#0f7173;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trip Cost</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Trip Cost</h1><div class="sub">Petrol, tolls and parking for a road trip, split per person · by SSXDE_Dler</div></div>
+<div class="cols"><div class="card"><div class="g">
+ <label>Distance one way (km)<input id="d" type="number" inputmode="decimal" step="any"></label><label>Trip<select id="rt"><option value="1">One way</option><option value="2">Return trip</option></select></label>
+ <label>Car uses (km per litre)<input id="k" type="number" inputmode="decimal" step="any"></label><label>Petrol price (RM per litre)<input id="p" type="number" inputmode="decimal" step="0.01"></label>
+ <label>Tolls one way (RM)<input id="t" type="number" inputmode="decimal" step="0.01"></label><label>Parking & others (RM)<input id="o" type="number" inputmode="decimal" step="0.01"></label>
+ <label>People sharing<input id="n" type="number" inputmode="numeric" min="1"></label></div>
+ <p class="mut">Example figures are filled in. Use your own car's km/L (Car Log measures it) and today's pump price.</p></div>
+<div class="card res"><div class="mut">Total trip cost</div><div class="big" id="tot"></div><div style="font-size:22px;font-weight:800;margin-top:6px" id="pp"></div><div class="kv" id="kv"></div>
+ <div class="row"><button id="cp">Copy for WhatsApp</button></div></div></div>
+<script>
+{
+const ids=['d','rt','k','p','t','o','n'];const S=LS.get('trip',{d:300,rt:'2',k:14,p:2.05,t:35,o:20,n:3});ids.forEach(k=>$('#'+k).value=S[k]);let txt='';
+function calc(){const v={};ids.forEach(k=>{v[k]=num($('#'+k).value);S[k]=$('#'+k).value});LS.set('trip',S);const km=v.d*v.rt,L=v.k>0?km/v.k:0,fuel=L*v.p,toll=v.t*v.rt,tot=fuel+toll+v.o,n=Math.max(1,Math.floor(v.n));
+ $('#tot').textContent=rm(tot);$('#pp').textContent=`${rm(tot/n)} per person (${n})`;
+ $('#kv').innerHTML=[['Distance',`${km.toLocaleString()} km`],['Petrol needed',`${L.toFixed(1)} L`],['Petrol cost',rm(fuel)],['Tolls',rm(toll)],['Parking & others',rm(v.o)],['Cost per km',km?rm(tot/km,3):'—']].map(([k,x])=>`<span>${k}</span><b>${x}</b>`).join('');
+ txt=`🚗 Trip ${km} km: petrol ${rm(fuel)} + tolls ${rm(toll)}${v.o?` + others ${rm(v.o)}`:''} = ${rm(tot)}\nEach of ${n} pays ${rm(tot/n)}`}
+$('#cp').onclick=e=>copyText(txt,e.currentTarget);document.addEventListener('input',calc);calc();
+}
+</script>
+
+</div></body></html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#fb5607;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Charades</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Party Charades</h1><div class="sub">Hold the phone to your forehead while friends act out or describe the word · by SSXDE_Dler</div></div>
+<script src="game.js"></script>
+<div class="card" id="setup"><h2>Pick a category</h2><div class="seg" id="cats"></div><div class="g"><label>Round length<select id="len"><option value="45">45 seconds</option><option value="60" selected>60 seconds</option><option value="90">90 seconds</option></select></label></div>
+ <div class="row"><button class="pri" id="go" style="min-height:56px;font-size:18px">Start round ▶</button></div><p class="mut">How to play: hold the phone facing your friends. They act or describe the word without saying it. Tap the <b>right side</b> when you get it, the <b>left side</b> to pass.</p></div>
+<div id="game" hidden style="position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:1fr 1fr;user-select:none;touch-action:manipulation">
+ <div id="pass" style="background:#e63946"></div><div id="okz" style="background:#2b9348"></div>
+ <div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;color:#fff;padding:20px"><div id="tl" style="font:800 28px Archivo,system-ui;opacity:.9"></div><div id="wd" style="font:800 clamp(40px,12vw,96px)/1.05 Archivo,system-ui;margin:14px 0"></div><div style="font-size:16px;opacity:.85">◀ Pass &nbsp;&nbsp;|&nbsp;&nbsp; Got it ▶</div></div></div>
+<div class="card" id="res" hidden><div class="big" id="rs"></div><div class="list" id="rl"></div><div class="row"><button class="pri" id="ag">Play again</button></div></div>
+<script>
+{
+const CAT={'Animals':'Elephant,Monkey,Kangaroo,Penguin,Snake,Crocodile,Giraffe,Chicken,Octopus,Butterfly,Shark,Frog,Rabbit,Owl,Horse,Camel,Turtle,Dolphin,Spider,Peacock,Gorilla,Mosquito,Orangutan,Cat,Lion',
+ 'Actions':'Swimming,Dancing,Sneezing,Brushing teeth,Driving,Fishing,Sleeping,Cooking,Taking a selfie,Playing guitar,Riding a bike,Typing,Climbing,Skipping rope,Washing dishes,Boxing,Painting,Yawning,Surfing,Bowling,Ironing clothes,Hula hoop,Reading,Laughing,Crying',
+ 'Jobs':'Doctor,Teacher,Pilot,Chef,Firefighter,Police officer,Dentist,Farmer,Barber,Pharmacist,Mechanic,Photographer,Singer,Footballer,Astronaut,Nurse,Lawyer,Cashier,Postman,Magician,Waiter,Builder,Fisherman,Scientist,Clown',
+ 'Food':'Nasi lemak,Roti canai,Satay,Durian,Ice cream,Pizza,Noodles,Burger,Popcorn,Watermelon,Teh tarik,Cendol,Curry puff,Chocolate,Banana,Rendang,Sushi,Fried chicken,Coconut,Spaghetti,Kuih,Laksa,Cake,Egg,Rambutan',
+ 'Things':'Umbrella,Toothbrush,Telephone,Television,Scissors,Camera,Ladder,Guitar,Clock,Bicycle,Kite,Glasses,Candle,Balloon,Hammer,Pillow,Fan,Key,Mirror,Backpack,Remote control,Helmet,Laptop,Spoon,Shoe',
+ 'Sports & games':'Football,Badminton,Sepak takraw,Basketball,Swimming,Bowling,Chess,Tennis,Golf,Boxing,Karate,Hide and seek,Volleyball,Cycling,Archery,Ping pong,Skateboarding,Hockey,Running,Fishing,Wrestling,Diving,Yoga,Netball,Silat'};
+let cat=LS.get('chcat','Animals'),words=[],res=[],left,iv,word;
+$('#cats').innerHTML=Object.keys(CAT).map(c=>`<button data-c="${c}">${c}</button>`).join('');const mark=()=>$$('#cats button').forEach(b=>b.classList.toggle('on',b.dataset.c===cat));mark();
+$('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;LS.set('chcat',cat);mark()}};
+function next(){if(!words.length)words=G.shuffle(CAT[cat].split(','));word=words.pop();$('#wd').textContent=word}
+async function start(){words=G.shuffle(CAT[cat].split(','));res=[];left=+$('#len').value;$('#setup').hidden=true;$('#res').hidden=true;$('#game').hidden=false;try{await document.documentElement.requestFullscreen()}catch(e){}
+ let c=3;$('#tl').textContent='Get ready';$('#wd').textContent=c;G.beep(600,.1);const cd=setInterval(()=>{c--;if(c>0){$('#wd').textContent=c;G.beep(600,.1)}else{clearInterval(cd);G.beep(900,.2);go()}},800)}
+function go(){next();const t0=Date.now(),L=left;iv=setInterval(()=>{const l=L-(Date.now()-t0)/1000;$('#tl').textContent=`${Math.ceil(l)}s · ${res.filter(r=>r.ok).length} correct`;if(l<=5&&Math.ceil(l)!==go.last&&l>0){go.last=Math.ceil(l);G.beep(1000,.05)}if(l<=0)end()},100)}
+function mark2(ok){if(!word||!iv)return;res.push({w:word,ok});G.beep(ok?880:300,.12,ok?'triangle':'square');G.vib(ok?40:[30,30,30]);const g=$('#game');g.style.filter='brightness(1.4)';setTimeout(()=>g.style.filter='',120);next()}
+$('#okz').onclick=()=>mark2(true);$('#pass').onclick=()=>mark2(false);
+function end(){clearInterval(iv);iv=null;word=null;G.beep(200,.6,'sawtooth');G.vib(400);$('#game').hidden=true;try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
+ const n=res.filter(r=>r.ok).length;$('#res').hidden=false;$('#rs').textContent=`${n} correct`;$('#rl').innerHTML=res.map(r=>`<div><span class=grow>${esc(r.w)}</span><b class="${r.ok?'up':'dn'}">${r.ok?'✓ Got it':'✗ Passed'}</b></div>`).join('')||'<p class=mut>No words played.</p>'}
+$('#go').onclick=start;$('#ag').onclick=()=>{$('#res').hidden=true;$('#setup').hidden=false};
+}
+</script>
+
+</div></body></html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#7209b7;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Memory Game</h1><div class="sub">Flip cards and find the matching pairs · by SSXDE_Dler</div></div>
+<div class="row" style="margin-top:0"><select id="sz" style="width:auto"><option value="6">Easy · 12 cards</option><option value="8" selected>Normal · 16 cards</option><option value="10">Hard · 20 cards</option></select><button class="pri" id="new">New game</button><span id="st" style="font-weight:700"></span></div>
+<div id="board" style="display:grid;gap:8px;margin-top:12px;max-width:520px"></div><p id="win" style="font-size:22px;font-weight:800"></p><p class="mut" id="best"></p>
+<style>.cd{aspect-ratio:3/4;border-radius:12px;border:0;font-size:clamp(28px,9vw,44px);background:var(--acc);color:transparent;transition:transform .25s,background .25s;padding:0}
+.cd.up,.cd.ok{background:var(--card);color:inherit;border:2px solid var(--line);transform:rotateY(180deg)}.cd.ok{opacity:.55}.cd span{display:inline-block;transform:rotateY(180deg)}</style>
+<script>
+{
+const E=['🍎','🍌','🍉','🍇','🍓','🥭','🍍','🥥','🌶️','🌽','🐱','🐶','🐢','🦋','⚽','🚗','⭐','🌙'];let sel=[],moves=0,found=0,n=8,lock=false,t0=0,tick;const best=LS.get('memory',{});
+function start(){n=+$('#sz').value;const pick=E.slice().sort(()=>Math.random()-.5).slice(0,n),deck=[...pick,...pick].sort(()=>Math.random()-.5);sel=[];moves=0;found=0;lock=false;t0=0;clearInterval(tick);
+ $('#board').style.gridTemplateColumns=`repeat(${n===6?3:4},minmax(0,1fr))`;$('#board').innerHTML=deck.map((e,i)=>`<button class=cd data-e="${e}" aria-label="Card ${i+1}"><span>${e}</span></button>`).join('');$('#win').textContent='';st();$('#best').textContent=best[n]?`Best: ${best[n]} moves`:''}
+function st(){const s=t0?Math.round((Date.now()-t0)/1000):0;$('#st').textContent=`Moves ${moves} · Pairs ${found}/${n} · ${s}s`}
+$('#board').onclick=e=>{const c=e.target.closest('.cd');if(!c||lock||c.classList.contains('up')||c.classList.contains('ok'))return;if(!t0){t0=Date.now();tick=setInterval(st,1000)}
+ c.classList.add('up');sel.push(c);if(sel.length<2)return;moves++;const[a,b]=sel;
+ if(a.dataset.e===b.dataset.e){a.classList.add('ok');b.classList.add('ok');sel=[];found++;if(found===n){clearInterval(tick);const s=Math.round((Date.now()-t0)/1000);$('#win').textContent=`🎉 Done in ${moves} moves and ${s} seconds!`;if(!best[n]||moves<best[n]){best[n]=moves;LS.set('memory',best);$('#best').textContent=`New best: ${moves} moves`}}}
+ else{lock=true;setTimeout(()=>{a.classList.remove('up');b.classList.remove('up');sel=[];lock=false},800)}st()};
+$('#new').onclick=start;$('#sz').onchange=start;start();
+}
+</script>
+
+</div></body></html>

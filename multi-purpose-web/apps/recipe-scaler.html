@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#bc6c25;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recipe Scaler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Recipe Scaler</h1><div class="sub">Paste a recipe and change how many people it serves · by SSXDE_Dler</div></div>
+<div class="cols"><div class="card"><div class="g"><label>Recipe serves<input id="from" type="number" inputmode="numeric" min="1"></label><label>I want to serve<input id="to" type="number" inputmode="numeric" min="1"></label></div>
+ <label style="margin-top:10px">Ingredients (one per line)<textarea id="src" style="min-height:240px;font-family:Archivo,system-ui"></textarea></label>
+ <p class="mut">Numbers at the start of each line are scaled, including fractions like 1/2 and ½.</p></div>
+<div class="card res"><div class="mut" id="lab"></div><div class="list" id="out"></div><div class="row"><button class="pri" id="cp">Copy</button></div></div></div>
+<script>
+{
+const S=LS.get('recipe',{from:4,to:6,src:'500 g chicken\n2 tbsp oil\n1 1/2 cup coconut milk\n3 cloves garlic\n½ tsp salt\n2 stalks lemongrass\nSalt to taste'});['from','to','src'].forEach(k=>$('#'+k).value=S[k]);
+const UF={'½':.5,'⅓':1/3,'⅔':2/3,'¼':.25,'¾':.75,'⅛':.125};
+function parse(line){const m=line.match(/^\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d*\.?\d+(?:\s*[½⅓⅔¼¾⅛])?|[½⅓⅔¼¾⅛])/);if(!m)return null;const t=m[1].trim();let v=0;
+ if(/^\d+\s+\d+\/\d+$/.test(t)){const[w,f]=t.split(/\s+/),[a,b]=f.split('/');v=+w+a/b}else if(/^\d+\/\d+$/.test(t)){const[a,b]=t.split('/');v=a/b}else{const u=t.match(/[½⅓⅔¼¾⅛]/);v=parseFloat(t)||0;if(u)v+=UF[u[0]]}return{v,rest:line.slice(m[0].length)}}
+function nice(v){const w=Math.floor(v),f=v-w,fr=[[0,''],[.125,'⅛'],[.25,'¼'],[1/3,'⅓'],[.5,'½'],[2/3,'⅔'],[.75,'¾'],[1,'']];let best=fr[0];for(const x of fr)if(Math.abs(f-x[0])<Math.abs(f-best[0]))best=x;
+ if(Math.abs(f-best[0])<.04&&v<20){const W=best[0]===1?w+1:w;return(W?W:'')+(best[1]?(W?' ':'')+best[1]:'')||'0'}return v>=10?Math.round(v).toString():(+v.toFixed(2)).toString()}
+let txt='';function calc(){['from','to','src'].forEach(k=>S[k]=$('#'+k).value);LS.set('recipe',S);const k=num(S.to)/(num(S.from)||1);
+ const lines=S.src.split('\n').filter(l=>l.trim()).map(l=>{const p=parse(l);return p?`<b>${nice(p.v*k)}</b>${esc(p.rest)}`:esc(l)});
+ $('#lab').textContent=`Serves ${S.to||'?'} (× ${(+k.toFixed(2))})`;$('#out').innerHTML=lines.map(l=>`<div><span class=grow>${l}</span></div>`).join('');txt=$('#out').innerText}
+$('#cp').onclick=e=>copyText(`Serves ${S.to}\n`+txt,e.currentTarget);document.addEventListener('input',calc);calc();
+}
+</script>
+
+</div></body></html>

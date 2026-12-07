@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" style="--acc:#0b6e99;--on:#fff"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unit Converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><script src="kit.js"></script></head><body><div class="wrap">
+<div class="top"><h1>Unit Converter</h1><div class="sub">Length, weight, area, volume, temperature, speed, data and time · by SSXDE_Dler</div></div>
+<div class="seg" id="cats"></div>
+<div class="card"><div class="g" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto minmax(0,1fr);align-items:end">
+ <label>Value<input id="v" type="number" inputmode="decimal" step="any" value="1"></label>
+ <label>From<select id="from"></select></label><button id="swap" aria-label="Swap units" style="margin-bottom:0">⇄</button><label>To<select id="to"></select></label></div>
+ <div class="res" style="margin-top:14px"><div class="big" id="out"></div><div class="mut" id="formula"></div><div class="row"><button id="cp">Copy result</button></div></div></div>
+<div class="card"><h2>In every unit</h2><table id="all"></table></div>
+<script>
+{
+const C={Length:{base:'m',u:{mm:.001,cm:.01,m:1,km:1000,inch:.0254,foot:.3048,yard:.9144,mile:1609.344,'nautical mile':1852}},
+ Weight:{u:{mg:1e-6,g:.001,kg:1,tonne:1000,ounce:.028349523125,pound:.45359237,kati:.6048}},
+ Area:{u:{'cm²':1e-4,'m²':1,'km²':1e6,hectare:1e4,acre:4046.8564224,'ft²':.09290304}},
+ Volume:{u:{ml:.001,litre:1,'m³':1000,'tsp (US)':.00492892159375,'tbsp (US)':.01478676478125,'cup (US)':.2365882365,'fl oz (US)':.0295735295625,'gallon (US)':3.785411784,'gallon (UK)':4.54609}},
+ Temperature:{u:{'°C':0,'°F':0,K:0}},
+ Speed:{u:{'m/s':1,'km/h':1/3.6,mph:.44704,knot:1852/3600}},
+ Data:{u:{bit:.125,byte:1,KB:1e3,MB:1e6,GB:1e9,TB:1e12,KiB:1024,MiB:1048576,GiB:1073741824}},
+ Time:{u:{second:1,minute:60,hour:3600,day:86400,week:604800,'year (365 d)':31536000}}};
+const DEF={Length:['m','foot'],Weight:['kg','pound'],Area:['m²','ft²'],Volume:['litre','gallon (US)'],Temperature:['°C','°F'],Speed:['km/h','mph'],Data:['GB','GiB'],Time:['hour','minute']};
+let S=LS.get('units',{cat:'Length'});
+const toK=(v,u)=>u==='°C'?v+273.15:u==='°F'?(v-32)*5/9+273.15:v,fromK=(k,u)=>u==='°C'?k-273.15:u==='°F'?(k-273.15)*9/5+32:k;
+const conv=(v,a,b)=>S.cat==='Temperature'?fromK(toK(v,a),b):v*C[S.cat].u[a]/C[S.cat].u[b];
+const fmt=x=>{if(!Number.isFinite(x))return '—';const a=Math.abs(x);return a!==0&&(a>=1e12||a<1e-6)?x.toExponential(6):(+x.toPrecision(10)).toLocaleString('en-US',{maximumFractionDigits:10})};
+$('#cats').innerHTML=Object.keys(C).map(c=>`<button data-c="${c}">${c}</button>`).join('');
+function setCat(c,keep){S.cat=c;$$('#cats button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));const us=Object.keys(C[c].u),o=us.map(u=>`<option>${esc(u)}</option>`).join('');
+ $('#from').innerHTML=o;$('#to').innerHTML=o;const[a,b]=keep&&S.from&&us.includes(S.from)&&us.includes(S.to)?[S.from,S.to]:DEF[c];$('#from').value=a;$('#to').value=b;calc()}
+function calc(){const v=num($('#v').value),a=$('#from').value,b=$('#to').value,r=conv(v,a,b);S.from=a;S.to=b;LS.set('units',S);
+ $('#out').innerHTML=`${fmt(r)}<small>${esc(b)}</small>`;$('#formula').textContent=`${fmt(v)} ${a} = ${fmt(r)} ${b}`+(S.cat!=='Temperature'&&v!==1?` · 1 ${a} = ${fmt(conv(1,a,b))} ${b}`:'');
+ $('#all').innerHTML=Object.keys(C[S.cat].u).map(u=>`<tr><td>${esc(u)}</td><td class=n>${fmt(conv(v,a,u))}</td></tr>`).join('')}
+$('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(b)setCat(b.dataset.c)};
+['#v','#from','#to'].forEach(s=>$(s).addEventListener('input',calc));
+$('#swap').onclick=()=>{const a=$('#from').value;$('#from').value=$('#to').value;$('#to').value=a;calc()};
+$('#cp').onclick=e=>copyText($('#formula').textContent.split(' · ')[0],e.currentTarget);
+setCat(S.cat||'Length',true);
+}
+</script>
+
+</div></body></html>
