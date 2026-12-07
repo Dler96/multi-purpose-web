@@ -1,0 +1,21 @@
+{"t":"Number Bases & Roman","s":"Binary, octal, decimal, hexadecimal and Roman numerals","acc":"#2b2d42"}
+<div class="card"><div class="g"><label>Decimal (base 10)<input data-b="10" inputmode="numeric" value="2026"></label><label>Binary (base 2)<input data-b="2" inputmode="numeric"></label><label>Octal (base 8)<input data-b="8" inputmode="numeric"></label><label>Hexadecimal (base 16)<input data-b="16" autocapitalize="characters"></label>
+ <label>Any base (2–36)<input id="ab" type="number" min="2" max="36" value="5"></label><label>Value in that base<input data-b="x"></label></div><p class="mut" id="msg"></p>
+ <div class="kv" id="kv"></div></div>
+<div class="card"><h2>Roman numerals</h2><div class="g"><label>Number (1–3999)<input id="rn" type="number" inputmode="numeric" value="2026"></label><label>Roman<input id="rr" autocapitalize="characters"></label></div><p class="mut" id="rm"></p></div>
+<script>
+{
+const ins=$$('[data-b]');let busy=false;
+function parse(s,b){s=s.trim().toLowerCase().replace(/[\s_]/g,'');if(!s)return null;const neg=s.startsWith('-');if(neg)s=s.slice(1);const D='0123456789abcdefghijklmnopqrstuvwxyz';let v=0n;for(const c of s){const d=D.indexOf(c);if(d<0||d>=b)throw new Error(`"${c}" isn't a valid base-${b} digit`);v=v*BigInt(b)+BigInt(d)}return neg?-v:v}
+function from(el){if(busy)return;const b=el.dataset.b==='x'?Math.min(36,Math.max(2,+$('#ab').value||2)):+el.dataset.b;let v;try{v=parse(el.value,b);$('#msg').textContent=''}catch(e){$('#msg').textContent=e.message;return}
+ busy=true;ins.forEach(i=>{if(i===el)return;const bb=i.dataset.b==='x'?Math.min(36,Math.max(2,+$('#ab').value||2)):+i.dataset.b;i.value=v===null?'':v.toString(bb).toUpperCase()});busy=false;
+ if(v!==null){const bits=(v<0n?-v:v).toString(2).length;$('#kv').innerHTML=`<span>Bits needed</span><b>${bits}</b><span>Bytes</span><b>${Math.ceil(bits/8)}</b><span>Binary grouped</span><b style="white-space:normal;overflow-wrap:anywhere">${(v<0n?-v:v).toString(2).padStart(Math.ceil(bits/4)*4,'0').replace(/(.{4})(?=.)/g,'$1 ')}</b>`+(v>=0n&&v<0x110000n&&v>=32n?`<span>Unicode character</span><b>${esc(String.fromCodePoint(Number(v)))}</b>`:'')}}
+ins.forEach(i=>i.addEventListener('input',()=>from(i)));$('#ab').oninput=()=>from(ins[0]);
+const R=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+const toR=n=>R.reduce((s,[v,r])=>{while(n>=v){s+=r;n-=v}return s},'');
+function fromR(s){s=s.toUpperCase().trim();if(!/^[MDCLXVI]+$/.test(s))return null;const V={M:1000,D:500,C:100,L:50,X:10,V:5,I:1};let t=0;for(let i=0;i<s.length;i++){const a=V[s[i]],b=V[s[i+1]]||0;t+=a<b?-a:a}return toR(t)===s?t:NaN}
+$('#rn').oninput=()=>{const n=Math.trunc(num($('#rn').value));if(n>=1&&n<=3999){$('#rr').value=toR(n);$('#rm').textContent=''}else{$('#rr').value='';$('#rm').textContent='Roman numerals here go from 1 to 3999.'}};
+$('#rr').oninput=()=>{const v=fromR($('#rr').value);if(v===null){$('#rm').textContent='Use the letters I V X L C D M.'}else if(Number.isNaN(v)){$('#rm').textContent='Not a standard Roman numeral (e.g. IIII should be IV).'}else{$('#rn').value=v;$('#rm').textContent=''}};
+from(ins[0]);$('#rn').oninput();
+}
+</script>

@@ -1,0 +1,29 @@
+{"t":"Savings Planner","s":"How much to save each month for a goal, and how savings grow over time","acc":"#2a9d8f"}
+<div class="seg" id="tabs"><button data-t="goal">Reach a goal</button><button data-t="grow">See it grow</button></div>
+<div class="cols"><div class="card">
+ <div data-p="goal"><div class="g"><label>Goal amount (RM)<input id="gT" type="number" inputmode="decimal"></label><label>Saved already (RM)<input id="gH" type="number" inputmode="decimal"></label>
+  <label>Months to reach it<input id="gM" type="number" inputmode="numeric" min="1"></label><label>Yearly return / dividend (%)<input id="gR" type="number" inputmode="decimal" step="0.1"></label></div></div>
+ <div data-p="grow" hidden><div class="g"><label>Starting amount (RM)<input id="wS" type="number" inputmode="decimal"></label><label>Add each month (RM)<input id="wA" type="number" inputmode="decimal"></label>
+  <label>Years<input id="wY" type="number" inputmode="numeric" min="1" max="60"></label><label>Yearly return / dividend (%)<input id="wR" type="number" inputmode="decimal" step="0.1"></label></div></div>
+ <p class="mut">Returns are never guaranteed. Use 0% for a plain savings plan. Example figures are filled in.</p></div>
+<div class="card res"><div class="mut" id="lab"></div><div class="big" id="big"></div><div class="kv" id="kv"></div></div></div>
+<div class="card"><h2 id="chT">Year by year</h2><div id="bars"></div></div>
+<style>.yr{display:grid;grid-template-columns:4.5em minmax(0,1fr) 8.5em;gap:8px;align-items:center;font-size:14px;padding:2px 0}.yr .t{height:16px;display:flex;background:var(--field);border-radius:3px;overflow:hidden}.yr .t i{display:block;height:100%}.yr span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.lg{display:flex;gap:14px;font-size:14px;margin-bottom:8px}.lg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}</style>
+<script>
+{
+const ids=['gT','gH','gM','gR','wS','wA','wY','wR'];const S=LS.get('savings',{t:'goal',gT:20000,gH:2000,gM:24,gR:4,wS:5000,wA:500,wY:10,wR:5});ids.forEach(k=>$('#'+k).value=S[k]);
+function tab(t){S.t=t;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);calc()}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)};
+function sim(start,add,months,rate){const i=rate/100/12,rows=[];let bal=start,put=start;for(let m=1;m<=months;m++){bal=bal*(1+i)+add;put+=add;if(m%12===0||m===months)rows.push({m,bal,put})}return{bal,put,rows}}
+function bars(rows){const mx=Math.max(...rows.map(r=>r.bal),1);$('#bars').innerHTML='<div class=lg><span><i style="background:var(--acc)"></i>Money you put in</span><span><i style="background:#e9c46a"></i>Growth</span></div>'+
+ rows.map(r=>`<div class=yr><span>${r.m%12?`${(r.m/12).toFixed(1)} yr`:`Year ${r.m/12}`}</span><span class=t><i style="width:${r.put/mx*100}%;background:var(--acc)"></i><i style="width:${Math.max(0,r.bal-r.put)/mx*100}%;background:#e9c46a"></i></span><span>${rm(r.bal,0)}</span></div>`).join('')}
+function calc(){const v={};ids.forEach(k=>{v[k]=num($('#'+k).value);S[k]=$('#'+k).value});LS.set('savings',S);
+ if(S.t==='goal'){const n=Math.max(1,Math.round(v.gM)),i=v.gR/100/12,fvH=v.gH*Math.pow(1+i,n),need=Math.max(0,v.gT-fvH),pm=i?need*i/(Math.pow(1+i,n)-1):need/n;
+  $('#lab').textContent='Save every month';$('#big').textContent=rm(pm);const r=sim(v.gH,pm,n,v.gR);
+  $('#kv').innerHTML=[['Months',n],['Total you put in',rm(r.put)],['Growth earned',rm(r.bal-r.put)],['Per week (about)',rm(pm*12/52)],['Per day (about)',rm(pm*12/365)]].map(([k,x])=>`<span>${k}</span><b>${x}</b>`).join('');bars(r.rows)}
+ else{const n=Math.max(1,Math.round(v.wY))*12,r=sim(v.wS,v.wA,n,v.wR);$('#lab').textContent=`After ${n/12} years you'd have`;$('#big').textContent=rm(r.bal,0);
+  $('#kv').innerHTML=[['Total you put in',rm(r.put,0)],['Growth earned',rm(r.bal-r.put,0)],['Growth share',(r.bal?((r.bal-r.put)/r.bal*100).toFixed(0):0)+'%']].map(([k,x])=>`<span>${k}</span><b>${x}</b>`).join('');bars(r.rows)}}
+document.addEventListener('input',calc);tab(S.t);
+}
+</script>

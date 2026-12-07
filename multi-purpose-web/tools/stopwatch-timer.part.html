@@ -1,0 +1,42 @@
+{"t":"Stopwatch & Timer","s":"Stopwatch with laps, and a countdown timer that beeps","acc":"#d1495b"}
+<div class="seg" id="tabs"><button data-t="sw">Stopwatch</button><button data-t="tm">Timer</button></div>
+<div class="card" data-p="sw"><div class="big" id="swT" style="font-size:clamp(52px,14vw,110px)">00:00.00</div>
+ <div class="row"><button class="pri" id="swGo">Start</button><button id="swLap" disabled>Lap</button><button id="swRst">Reset</button></div>
+ <table id="laps" style="margin-top:12px"></table></div>
+<div class="card" data-p="tm" hidden><div class="big" id="tmT" style="font-size:clamp(52px,14vw,110px)">05:00</div>
+ <div style="height:8px;background:var(--field);border-radius:4px;overflow:hidden;margin:10px 0"><i id="tmBar" style="display:block;height:100%;width:0;background:var(--acc)"></i></div>
+ <div class="seg" id="pre"><button data-s="60">1 min</button><button data-s="180">3 min</button><button data-s="300">5 min</button><button data-s="600">10 min</button><button data-s="900">15 min</button><button data-s="1800">30 min</button><button data-s="3600">1 hour</button></div>
+ <div class="g" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label>Hours<input id="h" type="number" inputmode="numeric" min="0" value="0"></label><label>Minutes<input id="m" type="number" inputmode="numeric" min="0" value="5"></label><label>Seconds<input id="s" type="number" inputmode="numeric" min="0" value="0"></label></div>
+ <div class="row"><button class="pri" id="tmGo">Start</button><button id="tmRst">Reset</button><span class="mut" id="tmMsg"></span></div></div>
+<script>
+{
+let tab=LS.get('swtab','sw');function show(t){tab=t;LS.set('swtab',t);$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t)}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)show(b.dataset.t)};show(tab);
+const f2=n=>String(Math.floor(n)).padStart(2,'0');
+const fmtSW=ms=>{const h=Math.floor(ms/36e5),m=Math.floor(ms/6e4)%60,s=Math.floor(ms/1e3)%60,c=Math.floor(ms/10)%100;return(h?h+':'+f2(m):f2(m))+':'+f2(s)+'.'+f2(c)};
+const fmtT=sec=>{sec=Math.max(0,Math.ceil(sec));const h=Math.floor(sec/3600),m=Math.floor(sec/60)%60,s=sec%60;return(h?h+':'+f2(m):f2(m))+':'+f2(s)};
+// stopwatch
+let swOn=false,swStart=0,swAcc=0,laps=[],raf;
+const swNow=()=>swAcc+(swOn?performance.now()-swStart:0);
+function swTick(){$('#swT').textContent=fmtSW(swNow());if(swOn)raf=requestAnimationFrame(swTick)}
+$('#swGo').onclick=()=>{if(swOn){swAcc=swNow();swOn=false;$('#swGo').textContent='Resume';$('#swLap').disabled=true}else{swStart=performance.now();swOn=true;$('#swGo').textContent='Pause';$('#swLap').disabled=false;swTick()}};
+$('#swLap').onclick=()=>{const t=swNow();laps.unshift({t,d:t-(laps[0]?laps[0].t:0)});const best=Math.min(...laps.map(l=>l.d)),worst=Math.max(...laps.map(l=>l.d));
+ $('#laps').innerHTML='<tr><th>Lap</th><th class=n>Lap time</th><th class=n>Total</th></tr>'+laps.map((l,i)=>`<tr><td>${laps.length-i}</td><td class="n ${laps.length>2&&l.d===best?'up':laps.length>2&&l.d===worst?'dn':''}">${fmtSW(l.d)}</td><td class=n>${fmtSW(l.t)}</td></tr>`).join('')};
+$('#swRst').onclick=()=>{swOn=false;swAcc=0;laps=[];$('#laps').innerHTML='';$('#swGo').textContent='Start';$('#swLap').disabled=true;swTick()};
+// timer
+let ac=null,tmOn=false,tmEnd=0,tmTotal=300,tmLeft=300,iv,beepIv;
+const total=()=>num($('#h').value)*3600+num($('#m').value)*60+num($('#s').value);
+function beep(){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.001,ac.currentTime);g.gain.exponentialRampToValueAtTime(.4,ac.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.4);o.start();o.stop(ac.currentTime+.45)}
+function draw(){$('#tmT').textContent=fmtT(tmLeft);$('#tmBar').style.width=(tmTotal?(1-tmLeft/tmTotal)*100:0)+'%'}
+function tick(){tmLeft=(tmEnd-performance.now())/1000;if(tmLeft<=0){tmLeft=0;tmOn=false;clearInterval(iv);draw();$('#tmGo').textContent='Start';$('#tmMsg').textContent="⏰ Time's up!";
+  let n=0;beep();beepIv=setInterval(()=>{beep();if(++n>=9)clearInterval(beepIv)},700);return}draw()}
+$('#tmGo').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}clearInterval(beepIv);$('#tmMsg').textContent='';
+ if(tmOn){tmOn=false;clearInterval(iv);tmLeft=(tmEnd-performance.now())/1000;$('#tmGo').textContent='Resume';return}
+ if(tmLeft<=0||$('#tmGo').textContent==='Start'){tmTotal=total();tmLeft=tmTotal}if(tmTotal<=0)return;
+ tmEnd=performance.now()+tmLeft*1000;tmOn=true;$('#tmGo').textContent='Pause';iv=setInterval(tick,100)};
+$('#tmRst').onclick=()=>{tmOn=false;clearInterval(iv);clearInterval(beepIv);tmTotal=total();tmLeft=tmTotal;$('#tmGo').textContent='Start';$('#tmMsg').textContent='';draw()};
+$('#pre').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=+b.dataset.s;$('#h').value=Math.floor(s/3600);$('#m').value=Math.floor(s/60)%60;$('#s').value=s%60;$('#tmRst').click()};
+['#h','#m','#s'].forEach(s=>$(s).addEventListener('input',()=>{if(!tmOn)$('#tmRst').click()}));
+draw();
+}
+</script>

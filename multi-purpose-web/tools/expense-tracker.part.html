@@ -1,0 +1,33 @@
+{"t":"Expense Tracker","s":"Where your money goes each month, by category","acc":"#bc4749"}
+<div id="kitStatus"></div>
+<div class="cols"><div class="card"><form id="add" class="g" style="align-items:end">
+ <label>Amount (RM)<input id="a" type="number" inputmode="decimal" step="0.01" required></label><label>Category<select id="c"></select></label>
+ <label>Date<input id="d" type="date" required></label><label>Note (optional)<input id="nt" maxlength="60"></label><button class="pri">Add expense</button></form>
+ <div class="row"><label style="width:auto">Month<input id="m" type="month" style="width:auto"></label><label style="width:auto">Monthly budget (RM)<input id="bud" type="number" inputmode="decimal" style="width:150px"></label></div></div>
+<div class="card res"><div class="mut" id="mlab"></div><div class="big" id="tot"></div><div id="bmsg" style="font-weight:700"></div><div id="cats" style="margin-top:10px"></div></div></div>
+<div class="card"><h2>Spending</h2><div class="list" id="items"></div><div class="row"><button id="csv">Export month (CSV)</button><span class="mut" id="cmsg"></span></div></div>
+<style>.cb{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}.cb .t{height:14px;background:var(--field);border-radius:3px;overflow:hidden}.cb .t i{display:block;height:100%;background:var(--acc)}.cb b{text-align:right;font-variant-numeric:tabular-nums}
+.amt{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}.dh{font-size:13px;color:var(--mut);padding-top:12px!important;border-bottom:0!important}</style>
+<script>
+{
+const CATS=['Food & drinks','Groceries','Transport & petrol','Bills & utilities','Shopping','Family','Health','Entertainment','Education','Others'];
+$('#c').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');$('#d').value=ymd(new Date());const now=new Date();$('#m').value=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+const docs={};let cfg,saveCfg;
+async function year(y){if(!docs[y]){const c=await cloud('expenses-'+y,null);docs[y]={S:c.data||{items:[]},save:c.save}}return docs[y]}
+async function render(){const[y,mo]=$('#m').value.split('-');if(!y)return;const D=await year(y),list=D.S.items.filter(i=>i.d.startsWith(`${y}-${mo}`)).sort((a,b)=>a.d<b.d?1:-1);
+ const tot=list.reduce((s,i)=>s+i.a,0),by={};list.forEach(i=>by[i.c]=(by[i.c]||0)+i.a);const mx=Math.max(1,...Object.values(by));
+ $('#mlab').textContent=new Date(+y,mo-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' total';$('#tot').textContent=rm(tot);
+ const b=+cfg.budget||0;$('#bud').value=cfg.budget||'';$('#bmsg').textContent=b?(tot>b?`Over budget by ${rm(tot-b)}`:`${rm(b-tot)} left of ${rm(b,0)}`):'';$('#bmsg').className=tot>b?'dn':'up';
+ $('#cats').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class=cb><span>${esc(c)}</span><span class=t><i style="width:${v/mx*100}%"></i></span><b>${rm(v)}</b></div>`).join('')||'<p class=mut>No spending recorded this month.</p>';
+ let last='';$('#items').innerHTML=list.map(i=>{const h=i.d!==last?`<div class=dh>${pdate(i.d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>`:'';last=i.d;
+  return h+`<div data-id="${i.id}"><span class=grow>${esc(i.c)}${i.n?` · <span class=mut>${esc(i.n)}</span>`:''}</span><span class=amt>${rm(i.a)}</span><button data-del aria-label="Delete">✕</button></div>`}).join('')||'<p class=mut>Nothing yet for this month.</p>'}
+$('#add').onsubmit=async e=>{e.preventDefault();const a=num($('#a').value),d=$('#d').value;if(!(a>0)||!d)return;const D=await year(d.slice(0,4));
+ D.S.items.push({id:uid(),a,c:$('#c').value,d,n:$('#nt').value.trim()});D.save(D.S);$('#a').value='';$('#nt').value='';$('#m').value=d.slice(0,7);render();$('#a').focus()};
+$('#items').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;const D=await year($('#m').value.slice(0,4));D.S.items=D.S.items.filter(i=>i.id!==b.closest('[data-id]').dataset.id);D.save(D.S);render()};
+$('#m').onchange=render;$('#bud').oninput=()=>{cfg.budget=$('#bud').value;saveCfg(cfg);render()};
+$('#csv').onclick=async e=>{const[y,mo]=$('#m').value.split('-'),D=await year(y),rows=D.S.items.filter(i=>i.d.startsWith(`${y}-${mo}`)).sort((a,b)=>a.d<b.d?-1:1);
+ const q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v,csv='date,category,amount,note\n'+rows.map(i=>[i.d,i.c,i.a.toFixed(2),i.n].map(q).join(',')).join('\n');
+ const r=await saveFile(`expenses-${y}-${mo}.csv`,csv,e.currentTarget);if(r==='unavailable'){await copyText(csv,e.currentTarget);$('#cmsg').textContent='Downloads are not available here, so the CSV was copied: paste it into Excel or Google Sheets.'}};
+(async()=>{const c=await cloud('expenses-cfg',null);cfg=c.data||{budget:''};saveCfg=c.save;render()})();
+}
+</script>

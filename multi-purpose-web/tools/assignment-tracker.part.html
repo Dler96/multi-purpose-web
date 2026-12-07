@@ -1,0 +1,22 @@
+{"t":"Assignment Tracker","s":"Homework, assignments and projects, sorted by what's due first","acc":"#f72585"}
+<div id="kitStatus"></div>
+<div class="card"><form id="f" class="g" style="align-items:end"><label style="grid-column:1/-1">Assignment<input id="ti" required maxlength="80" placeholder="Lab report 3"></label><label>Subject<input id="su" maxlength="40" list="subs"></label><datalist id="subs"></datalist>
+ <label>Due date<input id="du" type="date" required></label><label>Due time<input id="dt" type="time" value="23:59"></label><label>Priority<select id="pr"><option value="2">High</option><option value="1" selected>Normal</option><option value="0">Low</option></select></label><button class="pri">Add</button></form></div>
+<div class="seg" id="flt"><button data-f="todo">To do</button><button data-f="done">Done</button><button data-f="all">All</button></div>
+<div class="card"><div class="list" id="list"></div></div>
+<style>.as input[type=checkbox]{width:26px;min-height:26px}.as.dn2 .grow{text-decoration:line-through;color:var(--mut)}.due{white-space:nowrap;font-weight:700;font-size:14px;text-align:right}.pr2{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}</style>
+<script>
+{
+let S,save,flt='todo';const PC=['#adb5bd','#4361ee','#e63946'];$('#du').value=ymd(new Date(Date.now()+7*864e5));
+function left(a){const d=new Date(a.du+'T'+(a.dt||'23:59'));const ms=d-Date.now(),h=ms/36e5;if(ms<0)return['Overdue','dn'];if(h<24)return[`${Math.max(1,Math.round(h))} h left`,'dn'];const days=Math.ceil(h/24);return[days===1?'Tomorrow':`${days} days`,days<=3?'dn':'']}
+function render(){$('#subs').innerHTML=[...new Set(S.a.map(a=>a.su).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('');$$('#flt button').forEach(b=>b.classList.toggle('on',b.dataset.f===flt));
+ const L=S.a.filter(a=>flt==='all'||(flt==='done')===!!a.done).sort((a,b)=>(a.du+a.dt).localeCompare(b.du+b.dt)||b.pr-a.pr);
+ $('#list').innerHTML=L.map(a=>{const[t,c]=left(a);return`<div class="as ${a.done?'dn2':''}" data-id="${a.id}"><input type=checkbox ${a.done?'checked':''} aria-label="Done"><span class=grow><span class=pr2 style="background:${PC[a.pr]}"></span><b>${esc(a.ti)}</b><br><span class=mut>${esc(a.su||'')}${a.su?' · ':''}${pdate(a.du).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} ${a.dt||''}</span></span><span class="due ${a.done?'':c}">${a.done?'Done ✓':t}</span><button data-x aria-label="Delete">✕</button></div>`}).join('')||`<p class=mut>${flt==='todo'?'Nothing due. Nice! 🎉':'Nothing here.'}</p>`;
+ const open=S.a.filter(a=>!a.done);$$('#flt button')[0].textContent=`To do (${open.length})`}
+function commit(){save(S);render()}
+$('#f').onsubmit=e=>{e.preventDefault();S.a.push({id:uid(),ti:$('#ti').value.trim(),su:$('#su').value.trim(),du:$('#du').value,dt:$('#dt').value,pr:+$('#pr').value,done:false});$('#ti').value='';commit();$('#ti').focus()};
+$('#list').onclick=e=>{const r=e.target.closest('[data-id]');if(!r)return;const a=S.a.find(x=>x.id===r.dataset.id);if(e.target.type==='checkbox'){a.done=e.target.checked;commit()}if(e.target.closest('[data-x]')){S.a=S.a.filter(x=>x!==a);commit()}};
+$('#flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;render()}};
+(async()=>{const c=await cloud('assignments',null);save=c.save;S=c.data||{a:[]};render();setInterval(render,60000)})();
+}
+</script>

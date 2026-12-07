@@ -1,0 +1,27 @@
+{"t":"Minesweeper","s":"Clear the field without touching a mine. Numbers show mines nearby","acc":"#6c757d"}
+<script src="game.js"></script>
+<style>#mf{display:grid;gap:2px;margin:10px auto;user-select:none;touch-action:manipulation;width:100%}#mf button{aspect-ratio:1;min-height:0;padding:0;border-radius:4px;font:800 clamp(12px,4vw,20px) Archivo,system-ui;border:0;background:#adb5bd;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+#mf button.o{background:var(--card);box-shadow:none}#mf button.boom{background:#e63946}.n1{color:#1d70a2}.n2{color:#2b9348}.n3{color:#d00000}.n4{color:#3a0ca3}.n5{color:#9d0208}.n6{color:#0b7285}.n7{color:#111}.n8{color:#666}</style>
+<div class="row" style="margin-top:0;justify-content:center"><select id="lv" style="width:auto"><option value="9,9,10">Easy 9×9</option><option value="12,12,24">Medium 12×12</option><option value="12,18,40">Hard 12×18</option></select><button class="pri" id="new">New game</button><button id="flag">🚩 Flag mode off</button></div>
+<p style="text-align:center;font-weight:800;font-size:18px" id="st"></p><div id="mf"></div><p class="mut" style="text-align:center">Tap to open. Long-press (or turn on flag mode) to place a flag. Your first tap is always safe.</p>
+<script>
+{
+let W,H,M,cells,first,over,flagMode=false,t0,tmr,lpT=null;
+const nb=i=>{const x=i%W,y=Math.floor(i/W),o=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H)o.push(ny*W+nx)}return o};
+function newGame(){[W,H,M]=$('#lv').value.split(',').map(Number);cells=Array.from({length:W*H},()=>({m:0,o:0,f:0,n:0}));first=true;over=false;clearInterval(tmr);t0=0;
+ $('#mf').style.gridTemplateColumns=`repeat(${W},1fr)`;$('#mf').style.maxWidth=W*40+'px';draw()}
+function lay(safe){const no=new Set([safe,...nb(safe)]);let k=0;while(k<M){const i=G.rnd(W*H);if(!no.has(i)&&!cells[i].m){cells[i].m=1;k++}}cells.forEach((c,i)=>c.n=nb(i).filter(j=>cells[j].m).length)}
+function open(i){const c=cells[i];if(c.o||c.f)return;c.o=1;if(c.m){over=true;c.boom=1;cells.forEach(x=>{if(x.m)x.o=1});clearInterval(tmr);G.beep(100,.5,'sawtooth');G.vib(300);return}if(!c.n)nb(i).forEach(open)}
+function act(i,flag){if(over)return;const c=cells[i];if(flag){if(!c.o){c.f=!c.f;G.beep(500,.03)}draw();return}
+ if(c.o&&c.n){const fl=nb(i).filter(j=>cells[j].f).length;if(fl===c.n)nb(i).forEach(open)}else{if(first){lay(i);first=false;t0=Date.now();tmr=setInterval(stat,1000)}open(i)}
+ if(!over&&cells.every(c=>c.m||c.o)){over=true;clearInterval(tmr);const s=Math.round((Date.now()-t0)/1000);const k='mines'+W+'x'+H;G.bestLow(k,s);cells.forEach(c=>{if(c.m)c.f=1});G.beep(880,.3,'triangle');G.vib([80,40,80]);draw();$('#st').textContent=`🎉 Cleared in ${s} s · best ${G.bestLow(k)} s`;return}
+ if(!over)G.beep(700,.02);draw()}
+function stat(){const fl=cells.filter(c=>c.f).length,s=t0?Math.round((Date.now()-t0)/1000):0;$('#st').textContent=over?(cells.some(c=>c.boom)?'💥 Boom! Try again':$('#st').textContent):`💣 ${M-fl} · ⏱ ${s}s`}
+function draw(){$('#mf').innerHTML=cells.map((c,i)=>`<button data-i="${i}" class="${c.o?'o':''} ${c.boom?'boom':''} ${c.o&&c.n&&!c.m?'n'+c.n:''}" aria-label="Cell ${i+1}">${c.o?(c.m?'💣':c.n||''):c.f?'🚩':''}</button>`).join('');stat()}
+$('#mf').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-i]');if(!b)return;lpT=setTimeout(()=>{lpT='done';act(+b.dataset.i,true);G.vib(30)},420)});
+$('#mf').addEventListener('pointerup',e=>{const b=e.target.closest('[data-i]');if(lpT==='done'){lpT=null;return}clearTimeout(lpT);lpT=null;if(b)act(+b.dataset.i,flagMode)});
+$('#mf').addEventListener('pointerleave',()=>{if(lpT&&lpT!=='done')clearTimeout(lpT);lpT=null});$('#mf').addEventListener('contextmenu',e=>{e.preventDefault()});
+$('#flag').onclick=()=>{flagMode=!flagMode;$('#flag').textContent=flagMode?'🚩 Flag mode ON':'🚩 Flag mode off';$('#flag').classList.toggle('pri',flagMode)};
+$('#new').onclick=newGame;$('#lv').onchange=newGame;newGame();
+}
+</script>

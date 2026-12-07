@@ -1,0 +1,22 @@
+{"t":"Fancy Text","s":"Stylish letters for your bio, status and captions: tap to copy","acc":"#9b5de5"}
+<div class="card"><input id="t" maxlength="200" style="font-size:18px" placeholder="Type something"></div>
+<div class="list" id="out"></div>
+<p class="mut">These are special Unicode letters, so they work in WhatsApp, Instagram, TikTok and most apps. Some screen readers can't read them aloud.</p>
+<style>#out>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}#out .grow{font-size:20px}#out small{display:block;color:var(--mut);font-size:12px}</style>
+<script>
+{
+const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ',a='abcdefghijklmnopqrstuvwxyz',D='0123456789';
+const mk=(U,L,N,ex={})=>s=>[...s].map(c=>{if(ex[c])return ex[c];let i=A.indexOf(c);if(i>=0&&U)return String.fromCodePoint(U+i);i=a.indexOf(c);if(i>=0&&L)return String.fromCodePoint(L+i);i=D.indexOf(c);if(i>=0&&N)return String.fromCodePoint(N+i);return c}).join('');
+const SC='ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ';
+const ST=[['Bold',mk(0x1D400,0x1D41A,0x1D7CE)],['Italic',mk(0x1D434,0x1D44E,0,{h:'ℎ'})],['Bold italic',mk(0x1D468,0x1D482)],['Sans bold',mk(0x1D5D4,0x1D5EE,0x1D7EC)],['Sans italic',mk(0x1D608,0x1D622)],
+ ['Script',mk(0x1D49C,0x1D4B6,0,{B:'ℬ',E:'ℰ',F:'ℱ',H:'ℋ',I:'ℐ',L:'ℒ',M:'ℳ',R:'ℛ',e:'ℯ',g:'ℊ',o:'ℴ'})],['Bold script',mk(0x1D4D0,0x1D4EA)],
+ ['Fraktur',mk(0x1D504,0x1D51E,0,{C:'ℭ',H:'ℌ',I:'ℑ',R:'ℜ',Z:'ℨ'})],['Double-struck',mk(0x1D538,0x1D552,0x1D7D8,{C:'ℂ',H:'ℍ',N:'ℕ',P:'ℙ',Q:'ℚ',R:'ℝ',Z:'ℤ'})],['Monospace',mk(0x1D670,0x1D68A,0x1D7F6)],
+ ['Small caps',s=>[...s].map(c=>{const i=a.indexOf(c.toLowerCase());return i>=0?SC[i]:c}).join('')],['Circled',mk(0x24B6,0x24D0,0,{0:'⓪',1:'①',2:'②',3:'③',4:'④',5:'⑤',6:'⑥',7:'⑦',8:'⑧',9:'⑨'})],
+ ['Fullwidth',s=>[...s].map(c=>c===' '?'　':c.charCodeAt(0)>32&&c.charCodeAt(0)<127?String.fromCharCode(c.charCodeAt(0)+0xFEE0):c).join('')],
+ ['Strikethrough',s=>[...s].map(c=>c+'̶').join('')],['Underline',s=>[...s].map(c=>c+'̲').join('')],['Spaced',s=>[...s].join(' ')],
+ ['Upside down',s=>{const m={a:'ɐ',b:'q',c:'ɔ',d:'p',e:'ǝ',f:'ɟ',g:'ƃ',h:'ɥ',i:'ᴉ',j:'ɾ',k:'ʞ',l:'l',m:'ɯ',n:'u',o:'o',p:'d',q:'b',r:'ɹ',s:'s',t:'ʇ',u:'n',v:'ʌ',w:'ʍ',x:'x',y:'ʎ',z:'z','.':'˙',',':"'",'?':'¿','!':'¡','(':')',')':'('};return[...s.toLowerCase()].reverse().map(c=>m[c]??c).join('')}]];
+const t=$('#t');t.value=LS.get('fancy','Selamat Hari Raya 2026');
+function draw(){LS.set('fancy',t.value);const v=t.value||'Type something';$('#out').innerHTML=ST.map(([n,f],i)=>`<div data-i="${i}"><span class=grow><small>${n}</small>${esc(f(v))}</span><button>Copy</button></div>`).join('')}
+$('#out').onclick=e=>{const r=e.target.closest('[data-i]');if(r)copyText(ST[+r.dataset.i][1](t.value),r.querySelector('button'))};t.oninput=draw;draw();
+}
+</script>

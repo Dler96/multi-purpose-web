@@ -1,0 +1,15 @@
+{"t":"Gold Value","s":"What your gold jewellery or bars are worth (916, 999, 750…)","acc":"#b08900"}
+<div class="cols"><div class="card"><div class="g"><label>Weight (grams)<input id="w" type="number" inputmode="decimal" step="0.01"></label>
+ <label>Purity<select id="p"><option value="999.9">999.9 (24K bar / coin)</option><option value="999">999 (24K)</option><option value="916" selected>916 (22K jewellery)</option><option value="835">835 (20K)</option><option value="750">750 (18K)</option><option value="585">585 (14K)</option><option value="375">375 (9K)</option></select></label>
+ <label>Today's 999 price (RM per gram)<input id="pr" type="number" inputmode="decimal" step="0.01"></label><label>Workmanship / upah (RM per gram, buying)<input id="up" type="number" inputmode="decimal" step="0.01"></label>
+ <label>Shop's buy-back deduction (%)<input id="bb" type="number" inputmode="decimal" step="0.1"></label></div>
+ <p class="mut">Type today's 999 price from your gold shop or bank. This page doesn't go online, so it can't fetch live prices. Example figures are filled in.</p></div>
+<div class="card res"><div class="mut">Pure gold value</div><div class="big" id="val"></div><div class="kv" id="kv"></div></div></div>
+<script>
+{
+const ids=['w','p','pr','up','bb'];const S=LS.get('gold',{w:10,p:'916',pr:400,up:25,bb:5});ids.forEach(k=>$('#'+k).value=S[k]);
+function calc(){const v={};ids.forEach(k=>{v[k]=num($('#'+k).value);S[k]=$('#'+k).value});LS.set('gold',S);const pure=v.w*v.p/1000,val=pure*v.pr,per=v.pr*v.p/1000;
+ $('#val').textContent=rm(val);$('#kv').innerHTML=[['Pure gold content',`${pure.toFixed(3)} g`],[`Price per gram at ${S.p}`,rm(per)],['Buying price (with upah)',rm(val+v.up*v.w)],['If you sell (after deduction)',rm(val*(1-v.bb/100))],['Difference buy vs sell',rm(val+v.up*v.w-val*(1-v.bb/100))]].map(([k,x])=>`<span>${k}</span><b>${x}</b>`).join('')}
+document.addEventListener('input',calc);calc();
+}
+</script>

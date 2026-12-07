@@ -1,0 +1,35 @@
+{"t":"Word Search","s":"Find the hidden words: drag across the letters in any direction","acc":"#2a9d8f"}
+<script src="game.js"></script>
+<style>#ws{display:grid;max-width:460px;margin:10px auto;user-select:none;touch-action:none;background:var(--card);border-radius:10px;padding:4px;border:1px solid var(--line)}
+#ws span{aspect-ratio:1;display:grid;place-items:center;font:700 clamp(12px,4vw,20px) Archivo,system-ui;border-radius:50%}#ws span.sel{background:color-mix(in srgb,var(--acc) 45%,transparent)}#ws span.fd{color:#fff}
+#wl{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;max-width:460px;margin:0 auto}#wl span{font-weight:700}#wl span.fd{text-decoration:line-through;color:var(--mut)}</style>
+<div class="row" style="margin-top:0;justify-content:center"><select id="th" style="width:auto"></select><select id="sz" style="width:auto"><option value="10">10×10</option><option value="12" selected>12×12</option><option value="14">14×14</option></select><button class="pri" id="new">New puzzle</button></div>
+<p id="msg" style="text-align:center;font-weight:800"></p><div id="ws"></div><div id="wl"></div>
+<script>
+{
+const TH={'Animals':'TIGER ELEPHANT MONKEY RABBIT ZEBRA GIRAFFE LION BEAR TAPIR ORANGUTAN HORNBILL KANCIL','Fruits':'DURIAN MANGO RAMBUTAN PAPAYA BANANA APPLE MANGOSTEEN LYCHEE GUAVA PINEAPPLE WATERMELON CIKU',
+ 'Malaysian food':'NASILEMAK ROTICANAI SATAY LAKSA RENDANG CENDOL ROJAK MEEGORENG KETUPAT LEMANG KUIH TEHTARIK','States of Malaysia':'JOHOR KEDAH KELANTAN MELAKA PAHANG PERAK PERLIS PENANG SABAH SARAWAK SELANGOR TERENGGANU',
+ 'Space':'PLANET STAR COMET GALAXY ORBIT MOON SUN NEBULA ROCKET ASTEROID METEOR SATURN','Sports':'FOOTBALL BADMINTON TAKRAW HOCKEY TENNIS SWIMMING CYCLING BOWLING ARCHERY KARATE SILAT NETBALL',
+ 'Science':'ATOM CELL ENERGY GRAVITY MAGNET OXYGEN PROTON ELECTRON FORCE LIGHT SOUND WAVE','School':'TEACHER BOOK PENCIL ERASER RULER CLASS EXAM LIBRARY SCIENCE HISTORY CANTEEN UNIFORM'};
+const COL=['#e63946','#f77f00','#2a9d8f','#3a86ff','#7209b7','#ff006e','#606c38','#1d3557','#bc6c25','#0a9396','#9d0208','#5a189a'];
+let N,grid,words,found,cells,sel=null;$('#th').innerHTML=Object.keys(TH).map(k=>`<option>${k}</option>`).join('');$('#th').value=LS.get('wsth','Animals');
+const D=[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]];
+function make(){N=+$('#sz').value;LS.set('wsth',$('#th').value);const pool=G.shuffle(TH[$('#th').value].split(' ').filter(w=>w.length<=N));grid=Array.from({length:N},()=>Array(N).fill(''));words=[];
+ for(const w of pool){if(words.length>=Math.min(10,N-2))break;for(let tries=0;tries<200;tries++){const[dr,dc]=D[G.rnd(N>=12?8:4)],r=G.rnd(N),c=G.rnd(N),er=r+dr*(w.length-1),ec=c+dc*(w.length-1);if(er<0||er>=N||ec<0||ec>=N)continue;
+  if([...w].every((ch,k)=>{const g=grid[r+dr*k][c+dc*k];return!g||g===ch})){[...w].forEach((ch,k)=>grid[r+dr*k][c+dc*k]=ch);words.push({w,r,c,dr,dc});break}}}
+ const L='ABCDEFGHIJKLMNOPRSTUWY';grid=grid.map(row=>row.map(ch=>ch||L[G.rnd(L.length)]));found={};draw()}
+function draw(){$('#ws').style.gridTemplateColumns=`repeat(${N},1fr)`;const fc={};Object.entries(found).forEach(([w,ci])=>{const o=words.find(x=>x.w===w);[...w].forEach((_,k)=>fc[(o.r+o.dr*k)*N+o.c+o.dc*k]=COL[ci%COL.length])});
+ $('#ws').innerHTML=grid.flat().map((ch,i)=>`<span data-i="${i}" class="${fc[i]?'fd':''}" style="${fc[i]?'background:'+fc[i]:''}">${ch}</span>`).join('');cells=$$('#ws span');
+ $('#wl').innerHTML=words.map(o=>`<span class="${found[o.w]!==undefined?'fd':''}">${o.w}</span>`).join('');const n=Object.keys(found).length;$('#msg').textContent=n===words.length?`🎉 All ${n} words found!`:`${n} of ${words.length} found`}
+function line(a,b){const[r1,c1]=[Math.floor(a/N),a%N],[r2,c2]=[Math.floor(b/N),b%N],dr=Math.sign(r2-r1),dc=Math.sign(c2-c1),len=Math.max(Math.abs(r2-r1),Math.abs(c2-c1));
+ if(!(r1===r2||c1===c2||Math.abs(r2-r1)===Math.abs(c2-c1)))return[a];return Array.from({length:len+1},(_,k)=>(r1+dr*k)*N+c1+dc*k)}
+const cellAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest('#ws span')?+el.dataset.i:null};
+$('#ws').addEventListener('pointerdown',e=>{const i=cellAt(e.clientX,e.clientY);if(i===null)return;$('#ws').setPointerCapture(e.pointerId);sel={a:i,b:i};paint()});
+$('#ws').addEventListener('pointermove',e=>{if(!sel)return;const i=cellAt(e.clientX,e.clientY);if(i!==null&&i!==sel.b){sel.b=i;paint()}});
+$('#ws').addEventListener('pointerup',()=>{if(!sel)return;const L=line(sel.a,sel.b),s=L.map(i=>grid[Math.floor(i/N)][i%N]).join(''),r=[...s].reverse().join('');sel=null;
+ const hit=words.find(o=>found[o.w]===undefined&&(o.w===s||o.w===r)&&L.length===o.w.length&&[...o.w].every((_,k)=>L.includes((o.r+o.dr*k)*N+o.c+o.dc*k)));
+ if(hit){found[hit.w]=Object.keys(found).length;G.beep(880,.08,'triangle');if(Object.keys(found).length===words.length){G.vib([80,40,80]);G.beep(1046,.3,'triangle')}}draw()});
+function paint(){const L=new Set(line(sel.a,sel.b));cells.forEach((c,i)=>c.classList.toggle('sel',L.has(i)))}
+$('#new').onclick=make;$('#th').onchange=make;$('#sz').onchange=make;make();
+}
+</script>

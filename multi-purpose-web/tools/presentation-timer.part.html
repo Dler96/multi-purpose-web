@@ -1,0 +1,24 @@
+{"t":"Presentation Timer","s":"Big countdown for talks and viva: turns yellow near the end and red when time is up","acc":"#386641"}
+<div class="card" id="cfg"><div class="g"><label>Talk length (minutes)<input id="len" type="number" inputmode="decimal" step="0.5" min="0.5"></label><label>Yellow warning at (minutes left)<input id="warn" type="number" inputmode="decimal" step="0.5" min="0"></label><label>Q&A after (minutes, optional)<input id="qa" type="number" inputmode="decimal" step="0.5" min="0"></label></div>
+ <div class="seg" id="pre" style="margin-top:10px"><button data-p="3,1">3 min pitch</button><button data-p="5,1">5 min</button><button data-p="10,2">10 min</button><button data-p="15,3">15 min</button><button data-p="20,5">20 min</button></div></div>
+<div id="stage" style="border-radius:20px;padding:20px;text-align:center;color:#fff;background:#2b9348;transition:background .4s;cursor:pointer"><div id="ph" style="font:800 22px Archivo,system-ui">Ready</div>
+ <div id="t" style="font:800 clamp(90px,28vw,220px)/1 Archivo,system-ui;font-variant-numeric:tabular-nums">0:00</div><div id="sub" style="font-size:18px;opacity:.9"></div></div>
+<div class="row" style="justify-content:center"><button class="pri" id="go" style="min-width:140px;min-height:56px;font-size:18px">Start</button><button id="rst">Reset</button><button id="fs">Full screen</button></div>
+<p class="mut" style="text-align:center">Tap the timer to pause. Put the phone where you (or your audience) can see it.</p>
+<script>
+{
+const S=LS.get('ptimer',{len:10,warn:2,qa:0});['len','warn','qa'].forEach(k=>$('#'+k).value=S[k]);let on=false,phase='talk',left=0,end=0,iv,ac,over=false;
+const fmt=s=>{const a=Math.abs(Math.round(s)),m=Math.floor(a/60),x=a%60;return(s<0?'+':'')+m+':'+String(x).padStart(2,'0')};
+function beep(f=880,d=.25){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start();o.stop(t+d+.02)}
+function paint(){const w=num(S.warn)*60,col=left<0?'#d00000':phase==='qa'?'#1d3557':left<=w?'#e9a800':'#2b9348';$('#stage').style.background=col;$('#t').textContent=fmt(left);
+ $('#ph').textContent=left<0?'TIME UP':phase==='qa'?'Questions & answers':left<=w?'Wrap up':'Presenting';$('#sub').textContent=left<0?`Over by ${fmt(-left).replace('+','')}`:phase==='talk'&&num(S.qa)?`Then ${S.qa} min Q&A`:''}
+let warned=false;function tick(){left=(end-performance.now())/1000;if(!warned&&left<=num(S.warn)*60&&phase==='talk'){warned=true;beep(660,.3);try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
+ if(left<=0&&!over){over=true;beep(880,.6);setTimeout(()=>beep(880,.6),700);try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}if(phase==='talk'&&num(S.qa)>0){phase='qa';left=num(S.qa)*60;end=performance.now()+left*1000;over=false;warned=true}}paint()}
+function reset(){on=false;clearInterval(iv);['len','warn','qa'].forEach(k=>S[k]=num($('#'+k).value));LS.set('ptimer',S);phase='talk';left=S.len*60;over=false;warned=false;$('#go').textContent='Start';paint()}
+function toggle(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}if(on){on=false;clearInterval(iv);left=(end-performance.now())/1000;$('#go').textContent='Resume';$('#ph').textContent='Paused';return}
+ on=true;end=performance.now()+left*1000;iv=setInterval(tick,200);$('#go').textContent='Pause'}
+$('#go').onclick=toggle;$('#stage').onclick=toggle;$('#rst').onclick=reset;$('#cfg').addEventListener('input',()=>{if(!on)reset()});
+$('#pre').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const[l,w]=b.dataset.p.split(',');$('#len').value=l;$('#warn').value=w;reset()};
+$('#fs').onclick=async()=>{try{await $('#stage').requestFullscreen()}catch(e){$('#stage').scrollIntoView({behavior:'smooth'})}};reset();
+}
+</script>

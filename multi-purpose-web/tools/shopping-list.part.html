@@ -1,0 +1,26 @@
+{"t":"Shopping List","s":"Groceries with prices, a running total and a budget","acc":"#e76f51"}
+<div id="kitStatus"></div>
+<div class="cols"><div class="card"><form id="add" class="g" style="grid-template-columns:minmax(0,2fr) minmax(0,.7fr) minmax(0,1fr) auto;align-items:end">
+ <label>Item<input id="n" maxlength="60" placeholder="Susu 1L" required></label><label>Qty<input id="q" type="number" inputmode="decimal" min="0" step="any" value="1"></label><label>Price each (RM)<input id="p" type="number" inputmode="decimal" step="0.01"></label><button class="pri">Add</button></form>
+ <div class="list" id="items" style="margin-top:8px"></div>
+ <div class="row"><button id="clr">Remove items in cart</button><button id="unt">Untick all</button><button id="cp">Copy list</button></div></div>
+<div class="card res"><div class="mut">In cart so far</div><div class="big" id="cart"></div><div class="kv" id="kv"></div>
+ <label style="margin-top:12px">Budget (RM, optional)<input id="bud" type="number" inputmode="decimal" step="0.01"></label>
+ <div style="height:12px;background:var(--field);border-radius:6px;overflow:hidden;margin-top:10px"><i id="bar" style="display:block;height:100%;width:0;background:var(--acc)"></i></div><p id="bmsg" style="font-weight:700"></p></div></div>
+<style>.list .in .grow{text-decoration:line-through;color:var(--mut)}.list input[type=checkbox]{width:26px;min-height:26px}.qp{font-size:14px;color:var(--mut);white-space:nowrap;text-align:right}.qp b{color:var(--ink);font-size:16px}</style>
+<script>
+{
+let S,save;
+function render(){const it=S.items,inCart=it.filter(i=>i.in),sum=a=>a.reduce((s,i)=>s+(+i.p||0)*(+i.q||1),0),cart=sum(inCart),all=sum(it),unpriced=it.filter(i=>!(+i.p)).length;
+ $('#items').innerHTML=it.map(i=>`<div class="${i.in?'in':''}" data-id="${i.id}"><input type=checkbox ${i.in?'checked':''} aria-label="In cart"><span class=grow>${esc(i.n)}</span><span class=qp>${+i.q!==1?`${i.q} × `:''}${+i.p?rm(i.p):'—'}<br><b>${+i.p?rm(i.p*i.q):''}</b></span><button data-del aria-label="Delete">✕</button></div>`).join('')||'<p class=mut>Your list is empty. Add the first item above.</p>';
+ $('#cart').textContent=rm(cart);$('#kv').innerHTML=[['Items in cart',`${inCart.length} of ${it.length}`],['Whole list total',rm(all)],['Still to pick up',rm(all-cart)],unpriced?['Items without a price',unpriced]:null].filter(Boolean).map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('');
+ const b=+S.budget||0;$('#bud').value=S.budget||'';if(b>0){const pct=all/b*100;$('#bar').style.width=Math.min(100,pct)+'%';$('#bar').style.background=all>b?'var(--dn)':'var(--acc)';$('#bmsg').textContent=all>b?`Over budget by ${rm(all-b)}`:`${rm(b-all)} left in your budget`;$('#bmsg').className=all>b?'dn':'up'}else{$('#bar').style.width=0;$('#bmsg').textContent=''}}
+function commit(){save(S);render()}
+$('#add').onsubmit=e=>{e.preventDefault();const n=$('#n').value.trim();if(!n)return;S.items.push({id:uid(),n,q:num($('#q').value)||1,p:num($('#p').value),in:false});$('#n').value='';$('#p').value='';$('#q').value=1;commit();$('#n').focus()};
+$('#items').onclick=e=>{const row=e.target.closest('[data-id]');if(!row)return;const i=S.items.findIndex(x=>x.id===row.dataset.id);if(e.target.type==='checkbox'){S.items[i].in=e.target.checked;commit()}else if(e.target.closest('[data-del]')){S.items.splice(i,1);commit()}};
+$('#clr').onclick=()=>{S.items=S.items.filter(i=>!i.in);commit()};$('#unt').onclick=()=>{S.items.forEach(i=>i.in=false);commit()};
+$('#bud').oninput=()=>{S.budget=$('#bud').value;commit()};
+$('#cp').onclick=e=>copyText('🛒 Shopping list\n'+S.items.filter(i=>!i.in).map(i=>`• ${i.n}${+i.q!==1?' × '+i.q:''}`).join('\n'),e.currentTarget);
+(async()=>{const c=await cloud('shopping',null);save=c.data?c.save:c.save;S=c.data||{items:[],budget:''};render()})();
+}
+</script>

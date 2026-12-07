@@ -1,0 +1,36 @@
+{"t":"Sudoku","s":"Fill every row, column and box with 1 to 9. New puzzle every game","acc":"#1d3557"}
+<script src="game.js"></script>
+<style>#sb{display:grid;grid-template-columns:repeat(9,1fr);max-width:450px;margin:10px auto;aspect-ratio:1;border:3px solid var(--ink);user-select:none}
+#sb button{border:0;border-radius:0;min-height:0;padding:0;font:700 clamp(16px,5.5vw,26px) Archivo,system-ui;background:var(--card);color:var(--acc);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+#sb button.giv{color:var(--ink);font-weight:800}#sb button.c3{border-right:2px solid var(--ink)}#sb button.r3{border-bottom:2px solid var(--ink)}#sb button.hl{background:color-mix(in srgb,var(--acc) 10%,var(--card))}#sb button.same{background:color-mix(in srgb,var(--acc) 22%,var(--card))}
+#sb button.sel{background:color-mix(in srgb,var(--acc) 38%,var(--card))}#sb button.bad{color:var(--dn);background:color-mix(in srgb,var(--dn) 15%,var(--card))}#sb small{display:grid;grid-template-columns:repeat(3,1fr);font-size:9px;color:var(--mut);width:100%;height:100%;align-items:center}
+#np{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;max-width:450px;margin:0 auto}#np button{min-height:52px;font-size:20px;padding:0}</style>
+<div class="row" style="margin-top:0;justify-content:center"><select id="lv" style="width:auto"><option value="40">Easy</option><option value="32" selected>Medium</option><option value="26">Hard</option></select><button class="pri" id="new">New puzzle</button><span id="tm" class="mut" style="font-weight:700"></span></div>
+<div id="sb"></div><div id="np"></div>
+<div class="row" style="justify-content:center"><button id="pen">✏ Notes off</button><button id="er">Erase</button><button id="hint">Hint</button><button id="chk">Check</button></div><p id="msg" style="text-align:center;font-weight:700"></p>
+<script>
+{
+let P,sol,cur,notes,sel=-1,penOn=false,t0,tmr,mistakes=0;
+const rc=i=>[Math.floor(i/9),i%9],peers=i=>{const[r,c]=rc(i),br=r-r%3,bc=c-c%3;return[...Array(81).keys()].filter(j=>{const[r2,c2]=rc(j);return j!==i&&(r2===r||c2===c||(r2-r2%3===br&&c2-c2%3===bc))})};
+const PEERS=[...Array(81).keys()].map(peers);
+const ok=(b,i,v)=>PEERS[i].every(j=>b[j]!==v);
+function fill(b){const i=b.indexOf(0);if(i<0)return true;for(const v of G.shuffle([1,2,3,4,5,6,7,8,9]))if(ok(b,i,v)){b[i]=v;if(fill(b))return true;b[i]=0}return false}
+function count(b,lim=2){const i=b.indexOf(0);if(i<0)return 1;let n=0;for(let v=1;v<=9&&n<lim;v++)if(ok(b,i,v)){b[i]=v;n+=count(b,lim-n);b[i]=0}return n}
+function gen(clues){const s=Array(81).fill(0);fill(s);const p=s.slice();let filled=81;for(const i of G.shuffle([...Array(81).keys()])){if(filled<=clues)break;const k=p[i];p[i]=0;if(count(p.slice())!==1)p[i]=k;else filled--}return[p,s]}
+function newGame(){$('#msg').textContent='Making a puzzle…';setTimeout(()=>{[P,sol]=gen(+$('#lv').value);cur=P.slice();notes=Array.from({length:81},()=>[]);sel=-1;mistakes=0;t0=Date.now();clearInterval(tmr);tmr=setInterval(tick,1000);$('#msg').textContent='';save();draw()},30)}
+function tick(){const s=Math.floor((Date.now()-t0)/1000);$('#tm').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · mistakes ${mistakes}`}
+function save(){LS.set('sudoku',{P,sol,cur,notes,el:Date.now()-t0,mistakes,lv:$('#lv').value})}
+function draw(){const sv=sel>=0?cur[sel]:0;$('#sb').innerHTML=cur.map((v,i)=>{const[r,c]=rc(i),cls=[P[i]?'giv':'',c%3===2&&c<8?'c3':'',r%3===2&&r<8?'r3':'',i===sel?'sel':'',sel>=0&&PEERS[sel].includes(i)?'hl':'',sv&&v===sv&&i!==sel?'same':'',v&&!P[i]&&v!==sol[i]&&$('#chk').dataset.on?'bad':''].join(' ');
+  return`<button data-i="${i}" class="${cls}" aria-label="Row ${r+1} column ${c+1}">${v||(notes[i].length?`<small>${[1,2,3,4,5,6,7,8,9].map(n=>notes[i].includes(n)?n:'').map(n=>`<span>${n}</span>`).join('')}</small>`:'')}</button>`}).join('');
+ const cnt=n=>cur.filter(v=>v===n).length;$('#np').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}" ${cnt(n)>=9?'disabled':''}>${n}</button>`).join('')}
+function put(n){if(sel<0||P[sel])return;if(penOn){const a=notes[sel];notes[sel]=a.includes(n)?a.filter(x=>x!==n):[...a,n];}else{cur[sel]=cur[sel]===n?0:n;notes[sel]=[];if(cur[sel]&&cur[sel]!==sol[sel]){mistakes++;G.beep(180,.12)}else if(cur[sel]){G.beep(660,.04);PEERS[sel].forEach(j=>notes[j]=notes[j].filter(x=>x!==n))}}
+ save();draw();if(cur.every((v,i)=>v===sol[i])){clearInterval(tmr);const s=Math.floor((Date.now()-t0)/1000);$('#msg').textContent=`🎉 Solved in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}!`;G.vib([100,60,100]);G.beep(880,.3,'triangle')}}
+$('#sb').onclick=e=>{const b=e.target.closest('[data-i]');if(b){sel=+b.dataset.i;draw()}};$('#np').onclick=e=>{const b=e.target.closest('[data-n]');if(b)put(+b.dataset.n)};
+$('#pen').onclick=()=>{penOn=!penOn;$('#pen').textContent=penOn?'✏ Notes on':'✏ Notes off';$('#pen').classList.toggle('pri',penOn)};
+$('#er').onclick=()=>{if(sel>=0&&!P[sel]){cur[sel]=0;notes[sel]=[];save();draw()}};
+$('#hint').onclick=()=>{const e=sel>=0&&!P[sel]&&cur[sel]!==sol[sel]?sel:cur.findIndex((v,i)=>v!==sol[i]);if(e<0)return;sel=e;cur[e]=sol[e];notes[e]=[];save();draw()};
+$('#chk').onclick=()=>{const b=$('#chk');b.dataset.on=b.dataset.on?'':'1';b.classList.toggle('pri',!!b.dataset.on);draw()};
+addEventListener('keydown',e=>{if(/^[1-9]$/.test(e.key))put(+e.key);if(e.key==='Backspace'||e.key==='Delete')$('#er').click();const m={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[e.key];if(m&&sel>=0){sel=(sel+m+81)%81;draw()}});
+$('#new').onclick=newGame;const s=LS.get('sudoku',null);if(s&&s.P){({P,sol,cur,notes,mistakes}=s);$('#lv').value=s.lv;t0=Date.now()-s.el;tmr=setInterval(tick,1000);draw()}else newGame();
+}
+</script>

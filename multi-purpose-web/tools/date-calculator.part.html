@@ -1,0 +1,41 @@
+{"t":"Date Calculator","s":"Exact age, days between dates, working days, add or subtract days","acc":"#7a3fb8"}
+<div class="seg" id="tabs"><button data-t="age">Age</button><button data-t="between">Between two dates</button><button data-t="add">Add / subtract</button></div>
+<div class="card" data-p="age"><div class="g"><label>Date of birth<input id="dob" type="date"></label><label>Age on<input id="on" type="date"></label></div>
+ <div class="res" style="margin-top:14px"><div class="big" id="ageBig"></div><div class="kv" id="ageKv"></div></div></div>
+<div class="card" data-p="between" hidden><div class="g"><label>Start date<input id="d1" type="date"></label><label>End date<input id="d2" type="date"></label></div>
+ <div class="row"><label style="color:var(--ink)"><input type="checkbox" id="incl"> Count the end date too</label><label style="color:var(--ink)"><input type="checkbox" id="sat"> Saturday is a working day</label></div>
+ <label style="margin-top:10px">Public holidays to skip (one date per line, optional)<textarea id="hol" placeholder="2026-12-25"></textarea></label>
+ <div class="res" style="margin-top:14px"><div class="big" id="btBig"></div><div class="kv" id="btKv"></div></div></div>
+<div class="card" data-p="add" hidden><div class="g"><label>Start date<input id="a0" type="date"></label><label>Add (use minus to subtract)<input id="an" type="number" inputmode="numeric" value="30"></label>
+ <label>Unit<select id="au"><option value="d">Days</option><option value="w">Weeks</option><option value="m">Months</option><option value="y">Years</option><option value="wd">Working days (Mon–Fri)</option></select></label></div>
+ <div class="res" style="margin-top:14px"><div class="big" id="adBig" style="font-size:clamp(30px,7vw,52px)"></div><div class="mut" id="adSub"></div></div></div>
+<script>
+{
+const T=ymd(new Date());const fmtD=d=>d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+let S=LS.get('datecalc',{t:'age',dob:'1995-06-15',on:'',d1:T,d2:'',incl:false,sat:false,hol:'',a0:'',an:30,au:'d'});
+['dob','on','d1','d2','a0','an','au','hol'].forEach(k=>$('#'+k).value=S[k]||'');$('#incl').checked=S.incl;$('#sat').checked=S.sat;
+if(!S.on)$('#on').value=T;if(!S.d2)$('#d2').value=ymd(new Date(new Date().getFullYear(),11,31));if(!S.a0)$('#a0').value=T;
+function tab(t){S.t=t;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);calc()}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)};
+function diffYMD(a,b){let y=b.getFullYear()-a.getFullYear(),m=b.getMonth()-a.getMonth(),d=b.getDate()-a.getDate();if(d<0){m--;d+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}if(m<0){y--;m+=12}return[y,m,d]}
+const days=(a,b)=>Math.round((b-a)/864e5);
+function addMonths(d,n){const r=new Date(d.getFullYear(),d.getMonth()+n,1),last=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(d.getDate(),last));return r}
+const kv=(id,rows)=>$(id).innerHTML=rows.map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('');
+function calc(){['dob','on','d1','d2','a0','an','au','hol'].forEach(k=>S[k]=$('#'+k).value);S.incl=$('#incl').checked;S.sat=$('#sat').checked;LS.set('datecalc',S);
+ if(S.t==='age'){if(!S.dob){$('#ageBig').textContent='—';return}const a=pdate(S.dob),b=pdate(S.on||T);if(b<a){$('#ageBig').textContent='Date is before birth';$('#ageKv').innerHTML='';return}
+  const[y,m,d]=diffYMD(a,b);$('#ageBig').innerHTML=`${y}<small>years</small> ${m}<small>months</small> ${d}<small>days</small>`;
+  let nb=new Date(b.getFullYear(),a.getMonth(),a.getDate());if(nb<b)nb=new Date(b.getFullYear()+1,a.getMonth(),a.getDate());const tot=days(a,b);
+  kv('#ageKv',[['Total days',tot.toLocaleString()],['Total weeks',Math.floor(tot/7).toLocaleString()],['Total months',(y*12+m).toLocaleString()],['Born on a',a.toLocaleDateString('en-GB',{weekday:'long'})],
+   ['Next birthday',`${fmtD(nb)} (${days(b,nb)===0?'today':days(b,nb)+' days'})`],['Turning',y+(days(b,nb)===0?0:1)]])}
+ if(S.t==='between'){if(!S.d1||!S.d2)return;let a=pdate(S.d1),b=pdate(S.d2),sign=1;if(b<a){[a,b]=[b,a];sign=-1}
+  const hol=new Set(S.hol.split(/\s+/).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)));const end=new Date(b);if(S.incl)end.setDate(end.getDate()+1);
+  let wd=0,we=0,hs=0;for(const d=new Date(a);d<end;d.setDate(d.getDate()+1)){const w=d.getDay(),work=w>=1&&w<=5||(S.sat&&w===6);if(!work){we++;continue}if(hol.has(ymd(d))){hs++;continue}wd++}
+  const n=days(a,end),[y,m,dd]=diffYMD(a,b);$('#btBig').innerHTML=`${(sign*n).toLocaleString()}<small>days</small>`;
+  kv('#btKv',[['Working days',wd.toLocaleString()],['Weekend / off days',we.toLocaleString()],['Holidays skipped',hs],['Weeks',`${Math.floor(n/7)} weeks ${n%7} days`],['Years, months, days',`${y} y ${m} m ${dd} d`],['Hours',(n*24).toLocaleString()]])}
+ if(S.t==='add'){if(!S.a0)return;const d=pdate(S.a0),n=Math.trunc(num(S.an));let r=new Date(d);
+  if(S.au==='d')r.setDate(r.getDate()+n);else if(S.au==='w')r.setDate(r.getDate()+7*n);else if(S.au==='m')r=addMonths(d,n);else if(S.au==='y')r=addMonths(d,12*n);
+  else{let left=Math.abs(n),st=Math.sign(n);while(left>0){r.setDate(r.getDate()+st);const w=r.getDay();if(w>=1&&w<=5)left--}}
+  $('#adBig').textContent=fmtD(r);$('#adSub').textContent=`${ymd(r)} · ${Math.abs(days(d,r))} calendar days ${r>=d?'after':'before'} ${fmtD(d)}`}}
+document.addEventListener('input',calc);tab(S.t);
+}
+</script>

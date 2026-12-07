@@ -1,0 +1,22 @@
+{"t":"Amount in Words","s":"Write ringgit amounts in words for cheques, receipts and forms (English & Bahasa Melayu)","acc":"#386641"}
+<div class="card"><label>Amount (RM)<input id="a" type="number" inputmode="decimal" step="0.01" style="font-size:22px"></label></div>
+<div class="card"><h2>English</h2><p id="en" style="font-size:20px;font-weight:700;text-transform:uppercase;overflow-wrap:anywhere"></p><div class="row"><button id="cen">Copy</button><button id="cenL">Copy (normal case)</button></div></div>
+<div class="card"><h2>Bahasa Melayu</h2><p id="bm" style="font-size:20px;font-weight:700;text-transform:uppercase;overflow-wrap:anywhere"></p><div class="row"><button id="cbm">Copy</button><button id="cbmL">Copy (normal case)</button></div></div>
+<p class="mut">Tip: on a cheque, start writing at the far left and draw a line after "Only" so nothing can be added.</p>
+<script>
+{
+const ONES=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],TENS=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+function en3(n){let s=[];if(n>=100){s.push(ONES[Math.floor(n/100)]+' Hundred');n%=100}if(n>=20){s.push(TENS[Math.floor(n/10)]+(n%10?' '+ONES[n%10]:''))}else if(n)s.push(ONES[n]);return s.join(' ')}
+function en(n){if(n===0)return'Zero';const U=['','Thousand','Million','Billion'];let s=[],i=0;while(n>0){const c=n%1000;if(c)s.unshift(en3(c)+(U[i]?' '+U[i]:''));n=Math.floor(n/1000);i++}return s.join(' ')}
+const SA=['','satu','dua','tiga','empat','lima','enam','tujuh','lapan','sembilan'];
+function bm2(n){if(n<10)return SA[n];if(n===10)return'sepuluh';if(n===11)return'sebelas';if(n<20)return SA[n-10]+' belas';return SA[Math.floor(n/10)]+' puluh'+(n%10?' '+SA[n%10]:'')}
+function bm3(n){let s=[];const h=Math.floor(n/100),r=n%100;if(h)s.push(h===1?'seratus':SA[h]+' ratus');if(r)s.push(bm2(r));return s.join(' ')}
+function bm(n){if(n===0)return'kosong';const U=['','ribu','juta','bilion'];let s=[],i=0;while(n>0){const c=n%1000;if(c)s.unshift(i===1&&c===1?'seribu':bm3(c)+(U[i]?' '+U[i]:''));n=Math.floor(n/1000);i++}return s.join(' ')}
+const cap=s=>s.replace(/\b\p{L}/gu,c=>c.toUpperCase());
+let E='',M='';function calc(){const v=Math.round(num($('#a').value)*100);LS.set('words',$('#a').value);if(!($('#a').value)){$('#en').textContent='';$('#bm').textContent='';return}
+ if(v>=1e14){$('#en').textContent='Amount too large';return}const r=Math.floor(v/100),s=v%100;
+ E=`Ringgit Malaysia ${en(r)}${s?` and Sen ${en(s)}`:''} Only`;M=cap(`Ringgit Malaysia ${bm(r)}${s?` dan sen ${bm(s)}`:''} sahaja`);$('#en').textContent=E;$('#bm').textContent=M}
+$('#a').value=LS.get('words','1250.50');$('#a').oninput=calc;calc();
+$('#cen').onclick=e=>copyText(E.toUpperCase(),e.currentTarget);$('#cenL').onclick=e=>copyText(E,e.currentTarget);$('#cbm').onclick=e=>copyText(M.toUpperCase(),e.currentTarget);$('#cbmL').onclick=e=>copyText(M,e.currentTarget);
+}
+</script>

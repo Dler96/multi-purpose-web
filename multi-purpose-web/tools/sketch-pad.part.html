@@ -1,0 +1,23 @@
+{"t":"Sketch Pad","s":"Draw, sign or doodle with your finger, then save it","acc":"#fb5607"}
+<div class="row" style="margin-top:0" id="tools"><span id="cols" style="display:flex;gap:6px;flex-wrap:wrap"></span><label style="width:auto">Size<input id="sz" type="range" min="1" max="40" value="5" style="width:120px"></label>
+ <button id="er">Eraser</button><button id="un">Undo</button><button id="cl">Clear</button><button class="pri" id="sv">Save</button></div>
+<div style="margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;touch-action:none"><canvas id="c" style="display:block;width:100%;height:min(70vh,560px)"></canvas></div>
+<p class="mut" id="msg">Draws stay on this device. If saving is blocked, long-press the picture below to save it.</p><img id="out" alt="Your drawing" style="max-width:100%;border:1px solid var(--line);border-radius:8px" hidden>
+<style>#cols button{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:3px solid var(--line)}#cols button.on{border-color:var(--ink);transform:scale(1.15)}#er.on{background:var(--acc);color:var(--on)}</style>
+<script>
+{
+const C=['#111111','#e63946','#1d70a2','#2b9348','#f2a900','#7a3fb8','#ff7a1a','#ffffff'];let col=C[0],erase=false,hist=[],drawing=false,last=null;
+const cv=$('#c'),x=cv.getContext('2d');
+function fit(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,img=cv.width?x.getImageData(0,0,cv.width,cv.height):null;cv.width=r.width*d;cv.height=r.height*d;x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);if(img)x.putImageData(img,0,0);x.lineCap='round';x.lineJoin='round'}
+$('#cols').innerHTML=C.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
+const mark=()=>{$$('#cols button').forEach(b=>b.classList.toggle('on',!erase&&b.dataset.c===col));$('#er').classList.toggle('on',erase)};mark();
+$('#cols').onclick=e=>{const b=e.target.closest('[data-c]');if(b){col=b.dataset.c;erase=false;mark()}};$('#er').onclick=()=>{erase=!erase;mark()};
+const pt=e=>{const r=cv.getBoundingClientRect(),d=cv.width/r.width;return{x:(e.clientX-r.left)*d,y:(e.clientY-r.top)*d,p:e.pressure||.5}};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drawing=true;hist.push(x.getImageData(0,0,cv.width,cv.height));if(hist.length>25)hist.shift();last=pt(e);dot(last,last)});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);dot(last,p);last=p});['pointerup','pointercancel','pointerleave'].forEach(t=>cv.addEventListener(t,()=>drawing=false));
+function dot(a,b){const d=cv.width/cv.getBoundingClientRect().width;x.strokeStyle=erase?'#fff':col;x.lineWidth=+$('#sz').value*d*(erase?3:(e=>.6+e*.8)(b.p));x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}
+$('#un').onclick=()=>{const h=hist.pop();if(h)x.putImageData(h,0,0)};$('#cl').onclick=()=>{hist.push(x.getImageData(0,0,cv.width,cv.height));x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height)};
+$('#sv').onclick=e=>{const btn=e.currentTarget;cv.toBlob(async b=>{const r=await saveFile(`sketch-${ymd(new Date())}.png`,b,btn);if(r!=='saved'){$('#out').src=cv.toDataURL('image/png');$('#out').hidden=false;if(r==='unavailable')$('#msg').textContent='Long-press (or right-click) the picture below to save it.'}},'image/png')};
+fit();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,200)});
+}
+</script>

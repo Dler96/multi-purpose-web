@@ -1,0 +1,25 @@
+{"t":"Statistics Calculator","s":"Mean, median, mode, standard deviation, quartiles and more from a list of numbers","acc":"#3d405b"}
+<div class="cols"><div class="card"><label>Numbers (separated by commas, spaces or new lines)<textarea id="d" style="min-height:180px"></textarea></label><p class="mut" id="cnt"></p></div>
+<div class="card res"><div class="kv" id="kv" style="margin-top:0"></div></div></div>
+<div class="card"><h2>Distribution</h2><div id="hist" style="display:flex;gap:3px;align-items:flex-end;height:150px"></div><div class="mut" id="hl" style="display:flex;justify-content:space-between;margin-top:4px"></div>
+ <h2 style="margin-top:16px">Sorted data</h2><p id="sorted" style="overflow-wrap:anywhere;font-family:ui-monospace,monospace;font-size:14px"></p></div>
+<script>
+{
+const T=$('#d');T.value=LS.get('stats','12, 15, 15, 18, 20, 22, 22, 22, 25, 28, 30, 35');
+const f=v=>Number.isFinite(v)?String(+v.toPrecision(10)):'—';
+function q(s,p){const i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)}
+function calc(){LS.set('stats',T.value);const x=(T.value.match(/-?\d*\.?\d+(?:e-?\d+)?/gi)||[]).map(Number).filter(Number.isFinite),n=x.length;$('#cnt').textContent=`${n} number(s)`;
+ if(!n){$('#kv').innerHTML='<span>Enter some numbers</span><b></b>';$('#hist').innerHTML='';$('#sorted').textContent='';return}
+ const s=x.slice().sort((a,b)=>a-b),sum=x.reduce((a,b)=>a+b,0),mean=sum/n,ss=x.reduce((a,v)=>a+(v-mean)**2,0),pv=ss/n,sv=n>1?ss/(n-1):NaN,fr={};x.forEach(v=>fr[v]=(fr[v]||0)+1);
+ const mx=Math.max(...Object.values(fr)),modes=mx>1?Object.keys(fr).filter(k=>fr[k]===mx).map(Number):[],Q1=q(s,.25),Q3=q(s,.75);
+ const geo=s[0]>0?Math.exp(x.reduce((a,v)=>a+Math.log(v),0)/n):NaN;
+ $('#kv').innerHTML=[['Count (n)',n],['Sum',f(sum)],['Mean',f(mean)],['Median',f(q(s,.5))],['Mode',modes.length?modes.map(f).join(', ')+` (×${mx})`:'No mode'],['Range',f(s[n-1]-s[0])],['Minimum',f(s[0])],['Maximum',f(s[n-1])],
+  ['Q1 (25%)',f(Q1)],['Q3 (75%)',f(Q3)],['Interquartile range',f(Q3-Q1)],['Population variance σ²',f(pv)],['Population SD σ',f(Math.sqrt(pv))],['Sample variance s²',f(sv)],['Sample SD s',f(Math.sqrt(sv))],
+  ['Standard error',f(Math.sqrt(sv)/Math.sqrt(n))],['Coefficient of variation',mean?f(Math.sqrt(sv)/Math.abs(mean)*100)+'%':'—'],['Geometric mean',f(geo)],['Outliers (1.5×IQR)',s.filter(v=>v<Q1-1.5*(Q3-Q1)||v>Q3+1.5*(Q3-Q1)).map(f).join(', ')||'None']]
+  .map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('');
+ const bins=Math.min(12,Math.max(4,Math.ceil(Math.sqrt(n)))),lo=s[0],w=(s[n-1]-lo)/bins||1,c=Array(bins).fill(0);x.forEach(v=>c[Math.min(bins-1,Math.floor((v-lo)/w))]++);const cm=Math.max(...c);
+ $('#hist').innerHTML=c.map((k,i)=>`<div title="${f(lo+i*w)}–${f(lo+(i+1)*w)}: ${k}" style="flex:1;height:${k/cm*100}%;background:var(--acc);border-radius:3px 3px 0 0;min-height:2px"></div>`).join('');$('#hl').innerHTML=`<span>${f(lo)}</span><span>${f(s[n-1])}</span>`;
+ $('#sorted').textContent=s.map(f).join(', ')}
+T.oninput=calc;calc();
+}
+</script>

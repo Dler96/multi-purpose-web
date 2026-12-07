@@ -1,0 +1,23 @@
+{"t":"Tic-Tac-Toe","s":"Play a friend on the same phone, or the computer","acc":"#118ab2"}
+<div class="row" style="margin-top:0"><select id="mode" style="width:auto"><option value="ai">vs Computer</option><option value="2p">2 players</option></select><select id="lvl" style="width:auto"><option value="easy">Easy</option><option value="hard">Unbeatable</option></select><button class="pri" id="new">New game</button></div>
+<div id="msg" style="font-size:22px;font-weight:800;margin:12px 0"></div>
+<div id="b" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:360px"></div>
+<p id="score" class="mut" style="font-size:16px;margin-top:12px"></p>
+<style>#b button{aspect-ratio:1;font:800 clamp(48px,16vw,80px)/1 Archivo,system-ui;border-radius:14px;padding:0}#b .x{color:#ef476f}#b .o{color:#118ab2}#b .w{background:color-mix(in srgb,#ffd166 50%,var(--card))}</style>
+<script>
+{
+let B,turn,over,sc=LS.get('ttt',{X:0,O:0,D:0}),first='X';const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const win=b=>{for(const l of L)if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[1]]===b[l[2]])return l;return null};
+function mm(b,p){const w=win(b);if(w)return{s:b[w[0]]==='O'?10:-10};if(b.every(Boolean))return{s:0};let best={s:p==='O'?-99:99};
+ b.forEach((v,i)=>{if(v)return;b[i]=p;const r=mm(b,p==='O'?'X':'O');b[i]='';r.s+=r.s>0?-1:r.s<0?1:0;if(p==='O'?r.s>best.s:r.s<best.s)best={s:r.s,i}});return best}
+function draw(){const w=win(B);$('#b').innerHTML=B.map((v,i)=>`<button data-i="${i}" class="${v.toLowerCase()} ${w&&w.includes(i)?'w':''}" aria-label="Square ${i+1}">${v}</button>`).join('');
+ $('#score').textContent=`X ${sc.X} · O ${sc.O} · Draws ${sc.D}`;const ai=$('#mode').value==='ai';
+ $('#msg').textContent=w?(ai?(B[w[0]]==='X'?'You win! 🎉':'Computer wins'):`${B[w[0]]} wins! 🎉`):B.every(Boolean)?"It's a draw":ai?(turn==='X'?'Your turn (X)':'Computer is thinking…'):`${turn}'s turn`}
+function end(){const w=win(B);if(w||B.every(Boolean)){over=true;sc[w?B[w[0]]:'D']++;LS.set('ttt',sc)}}
+function aiMove(){if(over)return;const empty=B.map((v,i)=>v?null:i).filter(x=>x!==null);let i;
+ if($('#lvl').value==='easy'&&Math.random()<.55)i=empty[Math.floor(Math.random()*empty.length)];else i=mm(B.slice(),'O').i;B[i]='O';turn='X';end();draw()}
+function play(i){if(over||B[i])return;if($('#mode').value==='ai'&&turn!=='X')return;B[i]=turn;turn=turn==='X'?'O':'X';end();draw();if(!over&&$('#mode').value==='ai')setTimeout(aiMove,350)}
+function start(){B=Array(9).fill('');over=false;turn=first;first=first==='X'?'O':'X';$('#lvl').hidden=$('#mode').value!=='ai';draw();if($('#mode').value==='ai'&&turn==='O')setTimeout(aiMove,400)}
+$('#b').onclick=e=>{const b=e.target.closest('[data-i]');if(b)play(+b.dataset.i)};$('#new').onclick=start;$('#mode').onchange=()=>{first='X';start()};start();
+}
+</script>

@@ -1,0 +1,21 @@
+{"t":"BMI Calculator","s":"Body Mass Index with the Asian cut-offs used in Malaysia","acc":"#1b998b"}
+<div class="cols"><div class="card"><div class="g"><label>Height (cm)<input id="h" type="number" inputmode="decimal" step="any"></label><label>Weight (kg)<input id="w" type="number" inputmode="decimal" step="any"></label></div>
+ <div class="res" style="margin-top:14px"><div class="mut">Your BMI</div><div class="big" id="b"></div><div style="font-size:20px;font-weight:800" id="cat"></div>
+ <div style="position:relative;height:18px;border-radius:9px;margin:18px 0 6px;background:linear-gradient(90deg,#5fa8d3 0 18%,#2b9348 18% 45%,#f2a900 45% 72%,#d1495b 72%)"><i id="mk" style="position:absolute;top:-6px;width:6px;height:30px;margin-left:-3px;background:var(--ink);border-radius:3px"></i></div>
+ <div class="mut" style="display:flex;justify-content:space-between"><span>15</span><span>18.5</span><span>23</span><span>27.5</span><span>35</span></div>
+ <div class="kv" id="kv"></div></div></div>
+<div class="card"><h2>What the numbers mean</h2><table><tr><th>BMI</th><th>Asian cut-off (Malaysia)</th><th>WHO international</th></tr>
+ <tr><td>Below 18.5</td><td>Underweight</td><td>Underweight</td></tr><tr><td>18.5 – 22.9</td><td>Normal</td><td>Normal</td></tr><tr><td>23.0 – 24.9</td><td>Overweight</td><td>Normal</td></tr>
+ <tr><td>25.0 – 27.4</td><td>Overweight</td><td>Overweight</td></tr><tr><td>27.5 – 29.9</td><td>Obese</td><td>Overweight</td></tr><tr><td>30 and above</td><td>Obese</td><td>Obese</td></tr></table>
+ <p class="note" style="margin-top:12px">Asian populations tend to have higher health risks at a lower BMI, so Malaysia uses lower cut-offs. BMI is a rough screening number for adults: it does not apply to children, pregnancy or very muscular people. For advice about your weight, talk to a doctor or dietitian.</p></div></div>
+<script>
+{
+const S=LS.get('bmi',{h:170,w:68});$('#h').value=S.h;$('#w').value=S.w;
+function calc(){const h=num($('#h').value),w=num($('#w').value);LS.set('bmi',{h:$('#h').value,w:$('#w').value});if(h<50||w<10){$('#b').textContent='—';$('#cat').textContent='';$('#kv').innerHTML='';return}
+ const m=h/100,b=w/(m*m),cat=b<18.5?['Underweight','#5fa8d3']:b<23?['Normal','var(--up)']:b<27.5?['Overweight','#c98a00']:['Obese','var(--dn)'];
+ $('#b').textContent=b.toFixed(1);$('#cat').textContent=cat[0]+' (Asian cut-off)';$('#cat').style.color=cat[1];
+ const pos=b<=18.5?(b-15)/3.5*18:b<=23?18+(b-18.5)/4.5*27:b<=27.5?45+(b-23)/4.5*27:72+(b-27.5)/7.5*28;$('#mk').style.left=Math.max(0,Math.min(100,pos))+'%';
+ const lo=18.5*m*m,hi=22.9*m*m;$('#kv').innerHTML=[['Normal weight range for your height',`${lo.toFixed(1)} – ${hi.toFixed(1)} kg`],['WHO international category',b<18.5?'Underweight':b<25?'Normal':b<30?'Overweight':'Obese']].map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('')}
+document.addEventListener('input',calc);calc();
+}
+</script>

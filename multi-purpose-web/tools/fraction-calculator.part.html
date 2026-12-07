@@ -1,0 +1,29 @@
+{"t":"Fraction Calculator","s":"Add, subtract, multiply and divide fractions and mixed numbers","acc":"#d62828"}
+<style>.fr{display:inline-grid;grid-template-columns:auto auto;align-items:center;gap:4px}.fr .st{display:grid;gap:2px}.fr input{width:74px;text-align:center;font-size:20px;margin:0}.fr .w{width:64px}.fr hr{border:0;border-top:3px solid var(--ink);margin:0}
+.calc{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.calc select{width:auto;font-size:24px}.ans{display:inline-grid;text-align:center;font:800 34px/1.1 Archivo,system-ui}.ans hr{border:0;border-top:4px solid var(--acc);margin:2px 0}</style>
+<div class="card"><div class="calc"><div class="fr"><input class="w" id="w1" type="number" inputmode="numeric" placeholder="whole" aria-label="Whole number 1"><div class="st"><input id="n1" type="number" inputmode="numeric" aria-label="Numerator 1"><hr><input id="d1" type="number" inputmode="numeric" aria-label="Denominator 1"></div></div>
+ <select id="op" aria-label="Operation"><option value="+">+</option><option value="-">−</option><option value="*">×</option><option value="/">÷</option></select>
+ <div class="fr"><input class="w" id="w2" type="number" inputmode="numeric" placeholder="whole" aria-label="Whole number 2"><div class="st"><input id="n2" type="number" inputmode="numeric" aria-label="Numerator 2"><hr><input id="d2" type="number" inputmode="numeric" aria-label="Denominator 2"></div></div>
+ <b style="font-size:30px">=</b><div id="ans"></div></div>
+ <div class="kv" id="kv"></div><div id="work" class="mut" style="margin-top:8px;line-height:1.7"></div></div>
+<div class="card"><h2>Decimal → fraction</h2><div class="g"><label>Decimal<input id="dec" type="number" inputmode="decimal" step="any" value="0.375"></label></div><div class="big" style="font-size:36px;margin-top:8px" id="decr"></div></div>
+<script>
+{
+const ids=['w1','n1','d1','op','w2','n2','d2'];const S=LS.get('frac',{w1:'1',n1:'1',d1:'2',op:'+',w2:'',n2:'2',d2:'3'});ids.forEach(k=>$('#'+k).value=S[k]);
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a||1};
+const simp=(n,d)=>{if(d<0){n=-n;d=-d}const g=gcd(n,d);return[n/g,d/g]};
+const read=(w,n,d)=>{const W=Math.trunc(num($('#'+w).value)),N=Math.trunc(num($('#'+n).value)),D=Math.trunc(num($('#'+d).value))||1;const sg=W<0?-1:1;return simp(W*D+sg*N,D)};
+const show=([n,d])=>d===1?`<div class=ans>${n}</div>`:`<div class=ans><span>${n}</span><hr><span>${d}</span></div>`;
+const mixed=([n,d])=>{if(Math.abs(n)<d||d===1)return d===1?String(n):`${n}/${d}`;const w=Math.trunc(n/d),r=Math.abs(n%d);return`${w} ${r}/${d}`};
+function calc(){ids.forEach(k=>S[k]=$('#'+k).value);LS.set('frac',S);if(!num(S.d1)||!num(S.d2)){$('#ans').innerHTML='—';$('#kv').innerHTML='<span>Denominator can\'t be 0</span><b></b>';return}
+ const[a,b]=read('w1','n1','d1'),[c,d]=read('w2','n2','d2');let r,w;
+ if(S.op==='+'){r=[a*d+c*b,b*d];w=`${a}/${b} + ${c}/${d} = ${a*d}/${b*d} + ${c*b}/${b*d} = ${a*d+c*b}/${b*d}`}
+ if(S.op==='-'){r=[a*d-c*b,b*d];w=`${a}/${b} − ${c}/${d} = ${a*d}/${b*d} − ${c*b}/${b*d} = ${a*d-c*b}/${b*d}`}
+ if(S.op==='*'){r=[a*c,b*d];w=`${a}/${b} × ${c}/${d} = ${a*c}/${b*d}`}
+ if(S.op==='/'){if(!c){$('#ans').innerHTML='—';$('#kv').innerHTML="<span>Can't divide by 0</span><b></b>";return}r=[a*d,b*c];w=`${a}/${b} ÷ ${c}/${d} = ${a}/${b} × ${d}/${c} = ${a*d}/${b*c}`}
+ const s=simp(...r);$('#ans').innerHTML=show(s);$('#kv').innerHTML=[['Simplest form',s[1]===1?s[0]:`${s[0]}/${s[1]}`],['Mixed number',mixed(s)],['Decimal',+(s[0]/s[1]).toFixed(10)],['Percent',+(s[0]/s[1]*100).toFixed(6)+'%']].map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('');
+ $('#work').textContent='Working: '+w+(gcd(...r)>1?` → divide top and bottom by ${gcd(...r)} → ${s[0]}/${s[1]}`:'')}
+function dec(){const x=num($('#dec').value);let best=[Math.round(x),1];for(let d=1;d<=10000;d++){const n=Math.round(x*d);if(Math.abs(n/d-x)<1e-9){best=[n,d];break}}const s=simp(...best);$('#decr').innerHTML=`${s[1]===1?s[0]:s[0]+'/'+s[1]}<small>${mixed(s)!==`${s[0]}/${s[1]}`&&s[1]!==1?' = '+mixed(s):''}</small>`}
+document.addEventListener('input',e=>{if(e.target.id==='dec')dec();else calc()});calc();dec();
+}
+</script>

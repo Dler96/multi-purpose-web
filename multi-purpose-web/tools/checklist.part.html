@@ -1,0 +1,32 @@
+{"t":"Checklist","s":"To-do lists you can tick off, on phone and PC","acc":"#3d5a80"}
+<div id="kitStatus"></div>
+<div class="card"><div class="row" style="margin-top:0"><select id="lists" style="width:auto;min-width:180px" aria-label="List"></select><button id="newL">+ New list</button><button id="renL">Rename</button><button id="delL">Delete list</button></div>
+ <form id="add" class="row"><input id="txt" placeholder="Add a task and press Enter" style="flex:1;min-width:200px" maxlength="200"><input id="due" type="date" style="width:auto" aria-label="Due date"><button class="pri">Add</button></form></div>
+<div class="card"><div class="row" style="margin:0 0 6px;justify-content:space-between"><b id="prog"></b><span><button id="clr">Clear done</button></span></div>
+ <div style="height:8px;background:var(--field);border-radius:4px;overflow:hidden"><i id="bar" style="display:block;height:100%;background:var(--acc);width:0"></i></div>
+ <div class="list" id="items" style="margin-top:6px"></div></div>
+<div id="dlg" class="card" hidden><h2 id="dT"></h2><input id="dIn" maxlength="60"><div class="row"><button class="pri" id="dOk">OK</button><button id="dNo">Cancel</button></div></div>
+<style>.list .done .grow{text-decoration:line-through;color:var(--mut)}.list input[type=checkbox]{width:24px;min-height:24px}.due{font-size:13px;white-space:nowrap}.late{color:var(--dn);font-weight:700}</style>
+<script>
+{
+let S,save,ask=null;
+function cur(){return S.lists.find(l=>l.id===S.cur)||S.lists[0]}
+function render(){const L=cur();$('#lists').innerHTML=S.lists.map(l=>`<option value="${l.id}">${esc(l.name)} (${l.items.filter(i=>!i.done).length})</option>`).join('');$('#lists').value=L.id;
+ const it=L.items.slice().sort((a,b)=>a.done-b.done||(a.due||'9')>(b.due||'9')?1:-1),d=L.items.filter(i=>i.done).length,t=ymd(new Date());
+ $('#prog').textContent=L.items.length?`${d} of ${L.items.length} done`:'Nothing here yet';$('#bar').style.width=L.items.length?d/L.items.length*100+'%':0;
+ $('#items').innerHTML=it.map(i=>`<div class="${i.done?'done':''}" data-id="${i.id}"><input type=checkbox ${i.done?'checked':''} aria-label="Done"><span class=grow>${esc(i.t)}</span>${i.due?`<span class="due ${!i.done&&i.due<t?'late':''}">${i.due===t?'Today':pdate(i.due).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>`:''}<button data-up aria-label="Move up">↑</button><button data-del aria-label="Delete">✕</button></div>`).join('')}
+function commit(){save(S);render()}
+$('#add').onsubmit=e=>{e.preventDefault();const t=$('#txt').value.trim();if(!t)return;cur().items.push({id:uid(),t,due:$('#due').value||'',done:false});$('#txt').value='';$('#due').value='';commit();$('#txt').focus()};
+$('#items').onclick=e=>{const row=e.target.closest('[data-id]');if(!row)return;const L=cur(),i=L.items.findIndex(x=>x.id===row.dataset.id);
+ if(e.target.type==='checkbox'){L.items[i].done=e.target.checked;commit()}else if(e.target.closest('[data-del]')){L.items.splice(i,1);commit()}else if(e.target.closest('[data-up]')&&i>0){[L.items[i-1],L.items[i]]=[L.items[i],L.items[i-1]];commit()}};
+$('#clr').onclick=()=>{const L=cur();L.items=L.items.filter(i=>!i.done);commit()};
+$('#lists').onchange=()=>{S.cur=$('#lists').value;commit()};
+function dialog(title,val,cb){$('#dT').textContent=title;$('#dIn').value=val;$('#dlg').hidden=false;$('#dIn').focus();ask=cb}
+$('#dOk').onclick=()=>{const v=$('#dIn').value.trim();$('#dlg').hidden=true;if(v&&ask)ask(v)};$('#dNo').onclick=()=>$('#dlg').hidden=true;$('#dIn').onkeydown=e=>{if(e.key==='Enter')$('#dOk').click()};
+$('#newL').onclick=()=>dialog('Name of the new list','',v=>{const l={id:uid(),name:v,items:[]};S.lists.push(l);S.cur=l.id;commit()});
+$('#renL').onclick=()=>dialog('Rename list',cur().name,v=>{cur().name=v;commit()});
+$('#delL').onclick=()=>{if(S.lists.length<2){dialog('You need at least one list. Rename this one?',cur().name,v=>{cur().name=v;commit()});return}
+ const b=$('#delL');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete list'},3000);return}S.lists=S.lists.filter(l=>l.id!==S.cur);S.cur=S.lists[0].id;delete b.dataset.sure;b.textContent='Delete list';commit()};
+(async()=>{const c=await cloud('checklists',null);save=c.save;S=c.data||{lists:[{id:'l1',name:'To do',items:[]}],cur:'l1'};render()})();
+}
+</script>

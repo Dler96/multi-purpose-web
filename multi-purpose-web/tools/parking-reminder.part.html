@@ -1,0 +1,24 @@
+{"t":"Parking Reminder","s":"Remember where you parked and when the parking runs out","acc":"#3a86ff"}
+<div class="card" id="saved" hidden><div class="mut">Your car is at</div><div class="big" id="spot" style="font-size:clamp(36px,10vw,60px)"></div><div id="note" style="font-size:18px"></div>
+ <img id="ph" alt="Parking photo" style="max-width:100%;border-radius:10px;margin-top:10px" hidden>
+ <div class="res" style="margin-top:14px"><div class="mut" id="tl"></div><div class="big" id="cd" style="font-size:clamp(40px,12vw,64px)"></div><div class="mut" id="since"></div></div>
+ <div class="row"><button class="pri" id="found">I found my car ✓</button><button id="edit">Edit</button></div></div>
+<div class="card" id="form"><form id="f" class="g"><label>Level / zone<input id="lv" placeholder="B2" maxlength="20"></label><label>Bay / pillar<input id="by" placeholder="C14 · near lift" maxlength="40"></label>
+ <label>Place<input id="pl" placeholder="Mid Valley" maxlength="60"></label><label>Paid until (optional)<input id="until" type="time"></label>
+ <label style="grid-column:1/-1">Photo of the sign (optional)<input id="pf" type="file" accept="image/*"></label><button class="pri" style="grid-column:1/-1">Save parking spot</button></form>
+ <p class="mut">Saved on this phone only. A photo of the pillar or sign helps a lot in big car parks.</p></div>
+<script>
+{
+let S=LS.get('parking',null),iv;
+async function small(file){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});const sc=Math.min(1,700/Math.max(img.width,img.height)),c=document.createElement('canvas');
+ c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);return c.toDataURL('image/jpeg',.6)}
+function draw(){clearInterval(iv);$('#saved').hidden=!S;$('#form').hidden=!!S;if(!S)return;$('#spot').textContent=[S.lv,S.by].filter(Boolean).join(' · ')||'Saved spot';$('#note').textContent=S.pl||'';
+ $('#ph').hidden=!S.ph;if(S.ph)$('#ph').src=S.ph;const tick=()=>{const m=Math.round((Date.now()-S.t)/6e4);$('#since').textContent=`Parked ${m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'} ago`;
+  if(S.until){const[h,mi]=S.until.split(':').map(Number),e=new Date(S.t);e.setHours(h,mi,0,0);if(e<S.t)e.setDate(e.getDate()+1);const l=e-Date.now();$('#tl').textContent='Parking time left';
+   $('#cd').textContent=l<=0?'Expired!':`${Math.floor(l/36e5)?Math.floor(l/36e5)+'h ':''}${Math.floor(l/6e4)%60}m`;$('#cd').className='big '+(l<=0?'dn':l<15*6e4?'dn':'');$('#cd').style.fontSize='clamp(40px,12vw,64px)'}else{$('#tl').textContent='';$('#cd').textContent=''}};tick();iv=setInterval(tick,15000)}
+$('#f').onsubmit=async e=>{e.preventDefault();let ph=S&&S.ph||'';const f=$('#pf').files[0];if(f)try{ph=await small(f)}catch(_){}S={lv:$('#lv').value.trim(),by:$('#by').value.trim(),pl:$('#pl').value.trim(),until:$('#until').value,ph,t:S&&S.t||Date.now()};
+ if(!LS.set('parking',S)){S.ph='';LS.set('parking',S)}draw()};
+$('#found').onclick=()=>{S=null;LS.set('parking',null);$('#f').reset();draw()};
+$('#edit').onclick=()=>{$('#lv').value=S.lv;$('#by').value=S.by;$('#pl').value=S.pl;$('#until').value=S.until;$('#saved').hidden=true;$('#form').hidden=false};draw();
+}
+</script>

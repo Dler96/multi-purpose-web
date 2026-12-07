@@ -1,0 +1,41 @@
+{"t":"Group Expenses","s":"Trips and outings: who paid what, and who owes whom","acc":"#00b4d8","on":"#03222b"}
+<div id="kitStatus"></div>
+<div class="card"><div class="row" style="margin-top:0"><select id="grp" style="width:auto;min-width:200px" aria-label="Group"></select><button id="ng">+ New group</button><button id="dg">Delete group</button></div>
+ <div id="ngf" class="row" hidden><input id="ngn" placeholder="Group name, e.g. Trip Langkawi" maxlength="40" style="flex:1"><button class="pri" id="ngo">Create</button></div>
+ <h2 style="margin-top:14px">People</h2><div id="ppl" style="display:flex;flex-wrap:wrap;gap:6px"></div><form id="ap" class="row"><input id="pn" placeholder="Add a name" maxlength="20" style="flex:1"><button>Add</button></form></div>
+<div class="cols"><div class="card"><h2>Add an expense</h2><form id="ae" class="g" style="align-items:end"><label>What for<input id="ed" maxlength="50" placeholder="Hotel" required></label><label>Amount (RM)<input id="ea" type="number" inputmode="decimal" step="0.01" required></label><label>Paid by<select id="ep"></select></label>
+ <div style="grid-column:1/-1"><span class="mut" style="font-size:13px">Split between</span><div id="es" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"></div></div><button class="pri">Add</button></form>
+ <div class="list" id="ex" style="margin-top:10px"></div></div>
+<div class="card res"><div class="mut">Total spent</div><div class="big" id="tot"></div><h2 style="margin-top:14px">Settle up</h2><div class="list" id="set"></div><div id="bal" style="margin-top:10px"></div><div class="row"><button id="cp">Copy for WhatsApp</button></div></div></div>
+<style>.chip{display:inline-flex;align-items:center;gap:6px;background:var(--field);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 12px;font-weight:600}.chip button{min-height:28px;padding:0 8px;border-radius:999px}
+#es button{border-radius:999px;min-height:36px}#es button.on{background:var(--acc);color:var(--on);border-color:var(--acc)}</style>
+<script>
+{
+let S,save,split=null;const G=()=>S.groups.find(g=>g.id===S.cur)||S.groups[0];
+function draw(){const g=G();$('#grp').innerHTML=S.groups.map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join('');$('#grp').value=g.id;
+ $('#ppl').innerHTML=g.p.map((p,i)=>`<span class=chip>${esc(p)}<button data-rp="${i}" aria-label="Remove ${esc(p)}">×</button></span>`).join('')||'<span class=mut>Add the people in this group.</span>';
+ $('#ep').innerHTML=g.p.map((p,i)=>`<option value="${i}">${esc(p)}</option>`).join('');if(!split||split.length!==g.p.length)split=g.p.map(()=>true);
+ $('#es').innerHTML=g.p.map((p,i)=>`<button type=button data-s="${i}" class="${split[i]?'on':''}">${esc(p)}</button>`).join('');
+ $('#ex').innerHTML=g.e.slice().reverse().map(x=>`<div data-id="${x.id}"><span class=grow><b>${esc(x.d)}</b><br><span class=mut>${esc(g.p[x.by]??'?')} paid · split ${x.sp.length===g.p.length?'equally':x.sp.map(i=>g.p[i]).join(', ')}</span></span><b>${rm(x.a)}</b><button data-del aria-label="Delete">✕</button></div>`).join('')||'<p class=mut>No expenses yet.</p>';
+ const bal=g.p.map(()=>0);let tot=0;g.e.forEach(x=>{tot+=x.a;bal[x.by]+=x.a;const share=x.a/x.sp.length;x.sp.forEach(i=>bal[i]-=share)});$('#tot').textContent=rm(tot);
+ const cr=bal.map((b,i)=>({i,b})).filter(x=>x.b>.005).sort((a,b)=>b.b-a.b),db=bal.map((b,i)=>({i,b:-b})).filter(x=>x.b>.005).sort((a,b)=>b.b-a.b),pay=[];
+ let i=0,j=0;while(i<db.length&&j<cr.length){const m=Math.min(db[i].b,cr[j].b);pay.push([db[i].i,cr[j].i,m]);db[i].b-=m;cr[j].b-=m;if(db[i].b<.005)i++;if(cr[j].b<.005)j++}
+ $('#set').innerHTML=pay.map(([a,b,m])=>`<div><span class=grow><b>${esc(g.p[a])}</b> pays <b>${esc(g.p[b])}</b></span><b>${rm(m)}</b></div>`).join('')||'<p class=mut>Everyone is even.</p>';
+ $('#bal').innerHTML=g.p.map((p,k)=>`<div class="mut" style="display:flex;justify-content:space-between"><span>${esc(p)}</span><span class="${bal[k]>.005?'up':bal[k]<-.005?'dn':''}">${bal[k]>.005?'gets back '+rm(bal[k]):bal[k]<-.005?'owes '+rm(-bal[k]):'even'}</span></div>`).join('');
+ draw.txt=`💸 ${g.n}: total ${rm(tot)}\n`+pay.map(([a,b,m])=>`• ${g.p[a]} → ${g.p[b]}: ${rm(m)}`).join('\n')}
+function commit(){save(S);draw()}
+$('#ap').onsubmit=e=>{e.preventDefault();const n=$('#pn').value.trim();if(!n)return;G().p.push(n);split=null;$('#pn').value='';commit()};
+$('#ppl').onclick=e=>{const b=e.target.closest('[data-rp]');if(!b)return;const g=G(),i=+b.dataset.rp;if(g.e.some(x=>x.by===i||x.sp.includes(i))){b.parentElement.style.outline='2px solid var(--dn)';b.title='Delete their expenses first';return}
+ g.p.splice(i,1);g.e.forEach(x=>{if(x.by>i)x.by--;x.sp=x.sp.map(k=>k>i?k-1:k)});split=null;commit()};
+$('#es').onclick=e=>{const b=e.target.closest('[data-s]');if(b){split[+b.dataset.s]=!split[+b.dataset.s];b.classList.toggle('on')}};
+$('#ae').onsubmit=e=>{e.preventDefault();const g=G(),a=num($('#ea').value),sp=split.map((v,i)=>v?i:-1).filter(i=>i>=0);if(!(a>0)||!g.p.length||!sp.length)return;
+ g.e.push({id:uid(),d:$('#ed').value.trim(),a,by:+$('#ep').value,sp});$('#ed').value='';$('#ea').value='';commit()};
+$('#ex').onclick=e=>{const b=e.target.closest('[data-del]');if(b){const g=G();g.e=g.e.filter(x=>x.id!==b.closest('[data-id]').dataset.id);commit()}};
+$('#grp').onchange=()=>{S.cur=$('#grp').value;split=null;commit()};$('#ng').onclick=()=>{$('#ngf').hidden=false;$('#ngn').focus()};
+$('#ngo').onclick=()=>{const n=$('#ngn').value.trim();if(!n)return;const g={id:uid(),n,p:[],e:[]};S.groups.push(g);S.cur=g.id;$('#ngn').value='';$('#ngf').hidden=true;split=null;commit()};
+$('#dg').onclick=()=>{const b=$('#dg');if(S.groups.length<2)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete group'},3000);return}
+ S.groups=S.groups.filter(g=>g.id!==S.cur);S.cur=S.groups[0].id;delete b.dataset.sure;b.textContent='Delete group';split=null;commit()};
+$('#cp').onclick=e=>copyText(draw.txt,e.currentTarget);
+(async()=>{const c=await cloud('groupexp',null);save=c.save;S=c.data||{groups:[{id:'g1',n:'My group',p:[],e:[]}],cur:'g1'};draw()})();
+}
+</script>

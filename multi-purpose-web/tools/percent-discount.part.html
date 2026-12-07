@@ -1,0 +1,27 @@
+{"t":"Percent & Discount","s":"Percentages, % change, and the real price after stacked discounts and tax","acc":"#e4572e"}
+<div class="cols">
+<div class="card"><h2>Sale price</h2><div class="g"><label>Original price (RM)<input id="p" type="number" inputmode="decimal" step="any" value="249"></label>
+ <label>Discount (%)<input id="d1" type="number" inputmode="decimal" step="any" value="30"></label><label>Extra discount (%)<input id="d2" type="number" inputmode="decimal" step="any" value="10"></label>
+ <label>Voucher (RM off)<input id="vc" type="number" inputmode="decimal" step="any" value="0"></label><label>Tax added (%)<input id="tx" type="number" inputmode="decimal" step="any" value="0"></label></div>
+ <div class="res" style="margin-top:14px"><div class="big" id="sale"></div><div class="kv" id="saleKv"></div>
+ <p class="note" id="saleNote"></p></div></div>
+<div>
+ <div class="card"><h2>What is X% of Y?</h2><div class="g"><label>Percent<input id="a1" type="number" inputmode="decimal" step="any" value="15"></label><label>of<input id="a2" type="number" inputmode="decimal" step="any" value="1200"></label></div><div class="big" style="font-size:36px;margin-top:10px" id="ar"></div></div>
+ <div class="card"><h2>X is what % of Y?</h2><div class="g"><label>X<input id="b1" type="number" inputmode="decimal" step="any" value="45"></label><label>Y<input id="b2" type="number" inputmode="decimal" step="any" value="60"></label></div><div class="big" style="font-size:36px;margin-top:10px" id="br"></div></div>
+ <div class="card"><h2>% change from A to B</h2><div class="g"><label>From<input id="c1" type="number" inputmode="decimal" step="any" value="3.50"></label><label>To<input id="c2" type="number" inputmode="decimal" step="any" value="4.20"></label></div><div class="big" style="font-size:36px;margin-top:10px" id="cr"></div><div class="mut" id="cs"></div></div>
+</div></div>
+<script>
+{
+const ids=['p','d1','d2','vc','tx','a1','a2','b1','b2','c1','c2'];const S=LS.get('pct',{});ids.forEach(k=>{if(S[k]!==undefined)$('#'+k).value=S[k]});
+const f=(x,d=2)=>Number.isFinite(x)?(+x.toFixed(d)).toLocaleString('en-MY',{maximumFractionDigits:d}):'—';
+function calc(){const v={};ids.forEach(k=>{v[k]=num($('#'+k).value);S[k]=$('#'+k).value});LS.set('pct',S);
+ const after1=v.p*(1-v.d1/100),after2=after1*(1-v.d2/100),after3=Math.max(0,after2-v.vc),fin=after3*(1+v.tx/100),off=v.p-after3,eff=v.p?off/v.p*100:0;
+ $('#sale').innerHTML=rm(fin);
+ $('#saleKv').innerHTML=[['After first discount',rm(after1)],['After extra discount',rm(after2)],v.vc?['After voucher',rm(after3)]:null,v.tx?[`Tax ${v.tx}%`,rm(fin-after3)]:null,['You save',rm(v.p-fin+(fin-after3))],['Real total discount',f(eff,1)+'%']].filter(Boolean).map(([k,x])=>`<span>${k}</span><b>${x}</b>`).join('');
+ $('#saleNote').textContent=v.d2?`${v.d1}% + ${v.d2}% is not ${f(v.d1+v.d2,1)}% off: the second discount comes off the already-reduced price, so it's ${f(100-(100-v.d1)*(100-v.d2)/100,1)}% in total.`:'Add an extra discount to see how stacked discounts really add up.';
+ $('#ar').textContent=f(v.a1*v.a2/100,4);$('#br').textContent=v.b2?f(v.b1/v.b2*100,3)+'%':'—';
+ const ch=v.c1?(v.c2-v.c1)/Math.abs(v.c1)*100:NaN;$('#cr').innerHTML=Number.isFinite(ch)?`<span class="${ch>=0?'up':'dn'}">${ch>=0?'+':''}${f(ch,2)}%</span>`:'—';
+ $('#cs').textContent=Number.isFinite(ch)?`${ch>=0?'Increase':'Decrease'} of ${f(Math.abs(v.c2-v.c1),4)}`:''}
+document.addEventListener('input',calc);calc();
+}
+</script>

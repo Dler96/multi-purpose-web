@@ -1,0 +1,25 @@
+{"t":"Power Cost","s":"What each appliance adds to your electricity bill","acc":"#f4a259","on":"#111"}
+<div class="card"><div class="g" style="grid-template-columns:minmax(0,220px)"><label>Your rate (RM per kWh)<input id="rate" type="number" inputmode="decimal" step="0.001"></label></div>
+ <p class="mut">Find the rate on your electricity bill (total RM ÷ kWh used). The example rate and watts are typical values only: check the label on each appliance.</p></div>
+<div class="cols"><div class="card"><h2>Appliances</h2><div id="list"></div>
+ <div class="row"><select id="pre" style="width:auto"><option value="">+ Add common appliance…</option></select><button id="add">+ Add custom</button></div></div>
+<div class="card res"><div class="mut">Estimated per month</div><div class="big" id="tot"></div><div class="mut" id="kwh"></div><div id="bars" style="margin-top:12px"></div></div></div>
+<style>.ap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.7fr) 40px;gap:6px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
+.ap label{font-size:12px}.ap button{min-height:44px;padding:0}@media(max-width:520px){.ap{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) 40px}.ap label:first-child{grid-column:1/-1}}
+.br{display:grid;grid-template-columns:minmax(0,1fr) 6.5em;gap:8px;font-size:14px;margin:4px 0}.br div{height:14px;background:var(--acc);border-radius:3px;margin-top:3px}.br b{text-align:right;font-variant-numeric:tabular-nums}</style>
+<script>
+{
+const P=[['Air-cond 1.0 HP (inverter)',800,8],['Air-cond 1.5 HP',1200,8],['Refrigerator',150,24],['Ceiling fan',60,10],['LED TV 43"',90,5],['Water heater',2500,.5],['Washing machine',500,1],['Iron',1000,.3],['Rice cooker',700,1],['Microwave',1100,.2],['Desktop PC (gaming)',350,6],['Laptop',60,8],['LED bulb',9,6],['Wi-Fi router',12,24],['Kettle',2000,.2],['Hair dryer',1500,.1]];
+let S=LS.get('power',{rate:0.45,items:[{n:'Air-cond 1.0 HP (inverter)',w:800,h:8,q:1},{n:'Refrigerator',w:150,h:24,q:1},{n:'Ceiling fan',w:60,h:10,q:2},{n:'Desktop PC (gaming)',w:350,h:6,q:1}]});
+$('#rate').value=S.rate;$('#pre').innerHTML+=P.map((p,i)=>`<option value="${i}">${esc(p[0])} (${p[1]} W)</option>`).join('');
+function draw(){$('#list').innerHTML=S.items.map((it,i)=>`<div class=ap data-i="${i}"><label>Appliance<input data-f=n value="${esc(it.n)}"></label><label>Watts<input data-f=w type=number inputmode=decimal value="${it.w}"></label>
+ <label>Hours/day<input data-f=h type=number inputmode=decimal step=0.1 value="${it.h}"></label><label>How many<input data-f=q type=number inputmode=numeric min=1 value="${it.q}"></label><button data-del aria-label="Remove">×</button></div>`).join('')||'<p class=mut>Add an appliance.</p>';calc()}
+function calc(){S.rate=num($('#rate').value);LS.set('power',S);const r=S.items.map(it=>{const k=it.w*it.h*it.q*30/1000;return{n:it.n,k,c:k*S.rate}}),tk=r.reduce((a,x)=>a+x.k,0),tc=r.reduce((a,x)=>a+x.c,0),mx=Math.max(...r.map(x=>x.c),0.01);
+ $('#tot').textContent=rm(tc);$('#kwh').textContent=`${tk.toFixed(0)} kWh a month · ${rm(tc*12,0)} a year · ${rm(tc/30)} a day`;
+ $('#bars').innerHTML=r.slice().sort((a,b)=>b.c-a.c).map(x=>`<div class=br><span>${esc(x.n)}<div style="width:${x.c/mx*100}%"></div></span><b>${rm(x.c)}</b></div>`).join('')}
+$('#list').addEventListener('input',e=>{const row=e.target.closest('[data-i]'),f=e.target.dataset.f;if(!row||!f)return;S.items[+row.dataset.i][f]=f==='n'?e.target.value:num(e.target.value);calc()});
+$('#list').addEventListener('click',e=>{if(e.target.closest('[data-del]')){S.items.splice(+e.target.closest('[data-i]').dataset.i,1);draw()}});
+$('#pre').onchange=()=>{const p=P[+$('#pre').value];if(p){S.items.push({n:p[0],w:p[1],h:p[2],q:1});draw()}$('#pre').value=''};
+$('#add').onclick=()=>{S.items.push({n:'Appliance',w:100,h:1,q:1});draw()};$('#rate').oninput=calc;draw();
+}
+</script>

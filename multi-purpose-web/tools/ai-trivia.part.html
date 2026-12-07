@@ -1,0 +1,42 @@
+{"t":"Trivia Quiz","s":"Ten questions on any topic you choose, written fresh by AI, or play the built-in general knowledge set","acc":"#ef476f"}
+<script src="game.js"></script><script src="rich.js"></script>
+<div class="card" id="setup"><label>Topic<input id="tp" maxlength="60" placeholder="e.g. Malaysian history, football, space, K-pop, Harry Potter books"></label>
+ <div class="g" style="margin-top:8px"><label>Difficulty<select id="df"><option>easy</option><option selected>medium</option><option>hard</option></select></label><label>Language<select id="lg"><option>English</option><option>Bahasa Melayu</option></select></label></div>
+ <div class="row"><button class="pri" id="ai">✨ Make an AI quiz</button><button id="bi">Play built-in quiz</button></div><p class="mut" id="note"></p></div>
+<div class="card" id="play" hidden><div class="row" style="margin-top:0;justify-content:space-between"><b id="qn"></b><b id="pts"></b></div>
+ <div style="height:8px;background:var(--field);border-radius:4px;overflow:hidden;margin:8px 0"><i id="bar" style="display:block;height:100%;background:var(--acc);width:100%"></i></div>
+ <h2 id="q" style="font-size:22px;line-height:1.35"></h2><div id="opts" style="display:grid;gap:8px"></div><p id="why" class="note" hidden style="margin-top:10px"></p><div class="row"><button class="pri" id="nx" hidden>Next ▶</button></div></div>
+<div class="card" id="end" hidden style="text-align:center"><div class="big" id="fin"></div><p id="fm" style="font-size:18px;font-weight:700"></p><div class="row" style="justify-content:center"><button class="pri" id="again">Play again</button></div></div>
+<style>#opts button{justify-content:flex-start;text-align:left;min-height:54px;font-size:17px}#opts .ok{background:#2b9348;color:#fff;border-color:#2b9348}#opts .bad{background:#d00000;color:#fff;border-color:#d00000}</style>
+<script>
+{
+const BUILT=[['What is the capital city of Malaysia?',['Kuala Lumpur','Putrajaya','Johor Bahru','George Town'],0,'Kuala Lumpur is the capital; Putrajaya is the federal administrative centre.'],['Which planet is the largest in our solar system?',['Saturn','Jupiter','Neptune','Earth'],1,'Jupiter is more than twice as massive as all the other planets combined.'],
+ ['In which year did Malaya gain independence?',['1945','1957','1963','1969'],1,'Merdeka was declared on 31 August 1957.'],['How many states does Malaysia have?',['11','12','13','14'],2,'13 states plus 3 federal territories.'],['What is the highest mountain in Malaysia?',['Gunung Tahan','Mount Kinabalu','Gunung Mulu','Cameron Highlands'],1,'Mount Kinabalu in Sabah is about 4,095 m high.'],
+ ['What is the fastest land animal?',['Lion','Horse','Cheetah','Greyhound'],2,'Cheetahs can sprint at around 100 km/h.'],['What is the chemical symbol for gold?',['Gd','Go','Au','Ag'],2,'Au comes from the Latin word aurum.'],['What is the smallest prime number?',['0','1','2','3'],2,'2 is the only even prime number.'],
+ ['Who painted the Mona Lisa?',['Michelangelo','Leonardo da Vinci','Raphael','Vincent van Gogh'],1,'Leonardo da Vinci painted it in the early 1500s.'],['How many continents are there?',['5','6','7','8'],2,'Africa, Antarctica, Asia, Australia (Oceania), Europe, North America and South America.'],
+ ['Which planet is known as the Red Planet?',['Venus','Mars','Mercury','Jupiter'],1,'Iron oxide (rust) on its surface makes Mars look red.'],['What is the hardest natural substance?',['Gold','Iron','Diamond','Quartz'],2,'Diamond is pure carbon in a very strong crystal structure.'],['How many sides does a hexagon have?',['5','6','7','8'],1,'Hex means six.'],
+ ['Which is the largest ocean?',['Atlantic','Indian','Arctic','Pacific'],3,'The Pacific covers about a third of Earth\'s surface.'],['At sea level, water boils at…',['90 °C','100 °C','110 °C','120 °C'],1,'100 °C (212 °F) at standard pressure.'],['Which gas do plants absorb for photosynthesis?',['Oxygen','Nitrogen','Carbon dioxide','Hydrogen'],2,'Plants take in CO₂ and release oxygen.'],
+ ['What is Malaysia\'s national flower?',['Orchid','Hibiscus (bunga raya)','Jasmine','Lotus'],1,'The red hibiscus was named the national flower in 1960.'],['What is the currency of Japan?',['Won','Yuan','Yen','Baht'],2,'The Japanese yen.'],['How many bones are in an adult human body?',['106','186','206','256'],2,'Babies are born with more, which fuse over time.'],
+ ['Who wrote Romeo and Juliet?',['Charles Dickens','William Shakespeare','Jane Austen','Mark Twain'],1,'Shakespeare wrote it in the 1590s.'],['What is the largest mammal?',['African elephant','Blue whale','Giraffe','Sperm whale'],1,'Blue whales can be over 30 m long.'],
+ ['How many minutes are in a day?',['1,240','1,440','1,640','1,840'],1,'24 × 60 = 1,440.'],['Which organ pumps blood around the body?',['Lungs','Liver','Heart','Kidneys'],2,'The heart beats about 100,000 times a day.'],['What is the capital of Australia?',['Sydney','Melbourne','Canberra','Perth'],2,'Canberra was chosen as a compromise between Sydney and Melbourne.'],
+ ['What is Malaysia\'s national animal?',['Malayan tiger','Orangutan','Hornbill','Tapir'],0,'The Malayan tiger appears on the national coat of arms.'],['Water freezes at…',['0 °F','32 °F','50 °F','100 °F'],1,'0 °C equals 32 °F.']];
+let Q=[],i=0,pts=0,right=0,tm,left,claude=null;
+function begin(list){Q=list;i=0;pts=0;right=0;$('#setup').hidden=true;$('#end').hidden=true;$('#play').hidden=false;ask()}
+function ask(){const q=Q[i];$('#qn').textContent=`Question ${i+1} of ${Q.length}`;$('#pts').textContent=`${pts} pts`;$('#q').textContent=q.q;$('#why').hidden=true;$('#nx').hidden=true;
+ $('#opts').innerHTML=q.o.map((o,k)=>`<button data-k="${k}">${'ABCD'[k]}. ${esc(o)}</button>`).join('');left=15;clearInterval(tm);tm=setInterval(()=>{left-=.1;$('#bar').style.width=Math.max(0,left/15*100)+'%';if(left<=0){clearInterval(tm);pick(-1)}},100)}
+function pick(k){clearInterval(tm);const q=Q[i],bs=$$('#opts button');bs.forEach(b=>b.disabled=true);bs[q.a]?.classList.add('ok');if(k===q.a){right++;const p=100+Math.round(left*10);pts+=p;G.beep(880,.1,'triangle')}else{if(k>=0)bs[k].classList.add('bad');G.beep(180,.25,'sawtooth');G.vib(100)}
+ $('#pts').textContent=`${pts} pts`;if(q.w){$('#why').hidden=false;$('#why').textContent=(k===q.a?'✓ ':k<0?'⏱ Time up. ':'✗ ')+q.w}$('#nx').hidden=false;$('#nx').textContent=i+1<Q.length?'Next ▶':'See results'}
+$('#opts').onclick=e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled)pick(+b.dataset.k)};
+$('#nx').onclick=()=>{i++;if(i<Q.length)ask();else{$('#play').hidden=true;$('#end').hidden=false;$('#fin').textContent=`${right} / ${Q.length}`;G.best('trivia',pts);$('#fm').textContent=`${pts} points · best ${G.best('trivia')} · ${right===Q.length?'Perfect! 🏆':right>=Q.length*.7?'Great job! 🎉':'Have another go!'}`}};
+$('#again').onclick=()=>{$('#end').hidden=true;$('#setup').hidden=false};
+$('#bi').onclick=()=>begin(G.shuffle(BUILT.slice()).slice(0,10).map(([q,o,a,w])=>{const idx=G.shuffle([0,1,2,3]);return{q,o:idx.map(j=>o[j]),a:idx.indexOf(a),w}}));
+$('#ai').onclick=async()=>{const tp=$('#tp').value.trim();if(!tp){$('#note').textContent='Type a topic first.';return}if(!claude){$('#note').textContent='AI quizzes need Claude: open this inside Claude and allow access when asked. You can still play the built-in quiz.';return}
+ const g=rich.guard(tp);if(g){$('#note').textContent=g;return}const qu=rich.quota();if(!qu.left){$('#note').textContent="You've used today's AI questions on this device. Try the built-in quiz.";return}qu.take();
+ $('#ai').disabled=true;$('#note').textContent='Writing your quiz…';
+ try{const r=await claude.json(`${rich.rules()}\nWrite a fun, family-friendly 10-question multiple-choice trivia quiz about: ${tp}. Difficulty: ${$('#df').value}. Language: ${$('#lg').value}. Only include facts you are confident are correct; avoid disputed or fast-changing facts.
+Reply with only a JSON array: [{"q":"question","o":["A","B","C","D"],"a":0,"w":"one short sentence explaining the answer"}]`,{cache:false});
+  const list=(Array.isArray(r)?r:[]).filter(x=>x&&x.q&&Array.isArray(x.o)&&x.o.length===4&&x.a>=0&&x.a<4).slice(0,10).map(x=>({q:String(x.q),o:x.o.map(String),a:+x.a,w:x.w?String(x.w):''}));
+  if(list.length<3)throw{code:'invalid_json'};$('#note').textContent='';begin(list)}catch(e){$('#note').textContent=rich.errText(e)}finally{$('#ai').disabled=false}};
+(async()=>{claude=await rich.claude();if(!claude)$('#note').textContent='AI quizzes need Claude access. The built-in quiz always works.'})();
+}
+</script>

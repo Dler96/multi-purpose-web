@@ -1,0 +1,35 @@
+{"t":"Scientific Calculator","s":"Trig, logs, powers, roots and factorials, in degrees or radians","acc":"#343a40"}
+<script src="mathx.js"></script>
+<style>.disp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.disp input{font:600 22px ui-monospace,Consolas,monospace;border:0;background:transparent;padding:4px 0;text-align:right}
+.disp .r{font:800 clamp(34px,10vw,52px)/1.1 Archivo,system-ui;text-align:right;overflow-wrap:anywhere;min-height:1.1em}.disp .er{color:var(--dn);text-align:right;font-size:14px;min-height:1.2em}
+.kp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px;max-width:560px}.kp button{min-height:52px;font-size:17px;padding:4px;border-radius:10px}.kp .f{background:var(--field);font-size:15px}.kp .eq{background:#e4572e;color:#fff;border-color:#e4572e}.kp .n{font-size:20px}</style>
+<div style="max-width:560px"><div class="disp"><input id="ex" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Expression"><div class="r" id="r">0</div><div class="er" id="er"></div></div>
+<div class="row"><div class="seg" id="ang" style="margin:0"><button data-a="deg">DEG</button><button data-a="rad">RAD</button></div><button id="kbd" style="margin-left:auto">⌨ Phone keyboard</button></div>
+<div class="kp" id="kp">
+ <button class=f data-k="sin(">sin</button><button class=f data-k="cos(">cos</button><button class=f data-k="tan(">tan</button><button class=f data-k="log(">log</button><button class=f data-k="ln(">ln</button>
+ <button class=f data-k="asin(">sin⁻¹</button><button class=f data-k="acos(">cos⁻¹</button><button class=f data-k="atan(">tan⁻¹</button><button class=f data-k="10^">10ˣ</button><button class=f data-k="e^">eˣ</button>
+ <button class=f data-k="^2">x²</button><button class=f data-k="^">xʸ</button><button class=f data-k="sqrt(">√</button><button class=f data-k="cbrt(">∛</button><button class=f data-k="!">n!</button>
+ <button class=f data-k="(">(</button><button class=f data-k=")">)</button><button class=f data-k="pi">π</button><button class=f data-k="e">e</button><button class=f data-k="ans">Ans</button>
+ <button class=n data-k="7">7</button><button class=n data-k="8">8</button><button class=n data-k="9">9</button><button data-k="DEL">⌫</button><button data-k="AC">AC</button>
+ <button class=n data-k="4">4</button><button class=n data-k="5">5</button><button class=n data-k="6">6</button><button data-k="×">×</button><button data-k="÷">÷</button>
+ <button class=n data-k="1">1</button><button class=n data-k="2">2</button><button class=n data-k="3">3</button><button data-k="+">+</button><button data-k="−">−</button>
+ <button class=n data-k="0">0</button><button class=n data-k=".">.</button><button data-k="E">×10ⁿ</button><button data-k="%">%</button><button class=eq data-k="=">=</button></div>
+<div class="card" style="margin-top:12px"><h2>History</h2><div class="list" id="hist"></div></div></div>
+<script>
+{
+let S=LS.get('sci',{ang:'deg',ans:0,h:[]});const ex=$('#ex');
+const setAng=a=>{S.ang=a;LS.set('sci',S);$$('#ang button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));live()};
+function ev(){return mathx.compile(ex.value.replace(/E/g,'*10^'),{deg:S.ang==='deg',ans:S.ans})(0)}
+function live(){$('#er').textContent='';if(!ex.value.trim()){$('#r').textContent='0';return}try{$('#r').textContent=mathx.fmt(ev())}catch(e){$('#r').textContent=''}}
+function ins(t){const s=ex.selectionStart??ex.value.length,e=ex.selectionEnd??s;ex.value=ex.value.slice(0,s)+t+ex.value.slice(e);const p=s+t.length;ex.setSelectionRange(p,p);live()}
+function hist(){$('#hist').innerHTML=S.h.map((h,i)=>`<div data-i="${i}"><span class=grow style="font-family:ui-monospace,monospace">${esc(h.e)}</span><b>= ${esc(h.r)}</b></div>`).join('')||'<p class=mut>Tap a past answer to reuse it.</p>'}
+function equals(){try{const v=ev();if(!Number.isFinite(v)&&!Number.isNaN(v)){}S.ans=v;const r=mathx.fmt(v);S.h.unshift({e:ex.value,r});S.h=S.h.slice(0,25);LS.set('sci',S);hist();$('#r').textContent=r;ex.value='';$('#er').textContent=''}
+ catch(e){$('#er').textContent=e.message}}
+$('#kp').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(k==='AC'){ex.value='';live()}else if(k==='DEL'){const s=ex.selectionStart||ex.value.length;if(s){ex.value=ex.value.slice(0,s-1)+ex.value.slice(s);ex.setSelectionRange(s-1,s-1);live()}}
+ else if(k==='=')equals();else{if(!ex.value&&/^[×÷+^!%]/.test(k))ins('ans');ins(k)}};
+ex.oninput=live;ex.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();equals()}};
+$('#kbd').onclick=()=>{ex.inputMode=ex.inputMode==='none'?'text':'none';ex.blur();ex.focus()};
+$('#hist').onclick=e=>{const r=e.target.closest('[data-i]');if(r)ins(S.h[+r.dataset.i].r.replace(/[^0-9e.+-]/g,''))};
+$('#ang').onclick=e=>{const b=e.target.closest('[data-a]');if(b)setAng(b.dataset.a)};setAng(S.ang);hist();
+}
+</script>

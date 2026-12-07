@@ -1,0 +1,38 @@
+{"t":"Colour Lab","s":"Pick colours, convert HEX/RGB/HSL, build palettes and check text contrast","acc":"#d6336c"}
+<style>.sw{height:120px;border-radius:10px;border:1px solid var(--line)}.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.pal button{height:74px;border-radius:8px;border:1px solid var(--line);font:600 12px ui-monospace,Consolas,monospace;align-items:flex-end;padding:6px}
+.prev{padding:18px;border-radius:10px;font-size:18px}.prev b{font-size:26px;display:block}.pass{font-weight:800}</style>
+<div class="cols"><div class="card"><div class="g" style="grid-template-columns:90px minmax(0,1fr)"><input id="pk" type="color" aria-label="Pick a colour"><label>HEX, RGB or HSL<input id="tx" spellcheck="false"></label></div>
+ <div class="sw" id="sw" style="margin-top:10px"></div><div class="kv" id="kv"></div></div>
+<div class="card"><h2>Contrast checker</h2><div class="g"><label>Text colour<input id="fg" value="#ffffff"></label><label>Background<input id="bg"></label></div>
+ <div class="prev" id="prev" style="margin-top:10px"><b>Sample heading</b>Body text should be easy to read.</div><div class="kv" id="ck"></div></div></div>
+<div class="card"><h2>Palettes <span class="mut" style="font-weight:400">(tap to copy)</span></h2><div id="pals"></div></div>
+<script>
+{
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function parse(s){s=String(s).trim().toLowerCase();let m;
+ if(m=s.match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/)){let h=m[1];if(h.length===3)h=h.split('').map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
+ if(m=s.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/))return[m[1],m[2],m[3]].map(x=>clamp(+x,0,255));
+ if(m=s.match(/^hsla?\(\s*([\d.]+)(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%/))return hsl2rgb(+m[1],+m[2],+m[3]);return null}
+function hsl2rgb(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return[f(0),f(8),f(4)].map(x=>Math.round(x*255))}
+function rgb2hsl([r,g,b]){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[Math.round(h),Math.round(s*100),Math.round(l*100)]}
+const hex=c=>'#'+c.map(x=>x.toString(16).padStart(2,'0')).join('');
+const lum=c=>{const a=c.map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*a[0]+.7152*a[1]+.0722*a[2]};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+let S=LS.get('colour',{c:'#1f6b52',fg:'#ffffff'});
+function set(c,fromPicker){const rgb=parse(c);if(!rgb)return;S.c=hex(rgb);LS.set('colour',S);if(!fromPicker)$('#pk').value=S.c;$('#sw').style.background=S.c;const[h,s,l]=rgb2hsl(rgb);
+ $('#kv').innerHTML=[['HEX',S.c.toUpperCase()],['RGB',`rgb(${rgb.join(', ')})`],['HSL',`hsl(${h}, ${s}%, ${l}%)`],['On white',ratio(rgb,[255,255,255]).toFixed(2)+' : 1'],['On black',ratio(rgb,[0,0,0]).toFixed(2)+' : 1']]
+  .map(([k,v])=>`<span>${k}</span><b><button style="min-height:30px;padding:2px 8px" data-c="${esc(v)}">${esc(v)}</button></b>`).join('');
+ const row=(t,list)=>`<div class=mut style="margin:12px 0 6px">${t}</div><div class=pal>${list.map(x=>{const c=hex(hsl2rgb(...x)),dark=lum(hsl2rgb(...x))<.35;return`<button data-c="${c}" style="background:${c};color:${dark?'#fff':'#111'}">${c}</button>`}).join('')}</div>`;
+ $('#pals').innerHTML=row('Tints & shades',[...new Set([92,82,70,58,46,34,22,12,l])].sort((a,b)=>b-a).map(L=>[h,s,L]))+row('Complementary',[[h,s,l],[(h+180)%360,s,l]])+row('Analogous',[[(h+330)%360,s,l],[h,s,l],[(h+30)%360,s,l]])+
+  row('Triadic',[[h,s,l],[(h+120)%360,s,l],[(h+240)%360,s,l]])+row('Muted',[[h,clamp(s*.35,0,100),l],[h,clamp(s*.2,0,100),clamp(l+20,0,95)],[h,clamp(s*.5,0,100),clamp(l-15,5,100)]]);
+ if(!$('#bg').value||$('#bg').dataset.follow)$('#bg').value=S.c,$('#bg').dataset.follow=1;checkC()}
+function checkC(){const f=parse($('#fg').value),b=parse($('#bg').value);if(!f||!b){$('#ck').innerHTML='<span>Enter two colours</span><b></b>';return}S.fg=$('#fg').value;LS.set('colour',S);
+ $('#prev').style.color=hex(f);$('#prev').style.background=hex(b);const r=ratio(f,b),ok=(x,t)=>`<b class="pass ${r>=x?'up':'dn'}">${r>=x?'Pass':'Fail'}</b>`;
+ $('#ck').innerHTML=`<span>Contrast ratio</span><b>${r.toFixed(2)} : 1</b><span>Normal text (AA, 4.5)</span>${ok(4.5)}<span>Large text (AA, 3)</span>${ok(3)}<span>Normal text (AAA, 7)</span>${ok(7)}`}
+$('#pk').oninput=()=>{$('#tx').value=$('#pk').value;set($('#pk').value,true)};$('#tx').oninput=()=>set($('#tx').value);
+$('#fg').oninput=checkC;$('#bg').oninput=()=>{delete $('#bg').dataset.follow;checkC()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)copyText(b.dataset.c,b)});
+$('#fg').value=S.fg;$('#tx').value=S.c;set(S.c);
+}
+</script>

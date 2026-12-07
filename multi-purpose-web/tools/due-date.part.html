@@ -1,0 +1,19 @@
+{"t":"Pregnancy Due Date","s":"Estimated due date and how far along you are","acc":"#e07a9b"}
+<div class="cols"><div class="card"><div class="g"><label>First day of last period<input id="lmp" type="date"></label><label>Usual cycle length (days)<input id="cy" type="number" inputmode="numeric" min="20" max="45" value="28"></label></div>
+ <p class="mut">If your doctor gave you a date from an ultrasound scan, that date is more accurate than this estimate.</p></div>
+<div class="card res"><div class="mut">Estimated due date</div><div class="big" id="edd" style="font-size:clamp(30px,7vw,48px)"></div><div style="font-size:20px;font-weight:800;margin-top:6px" id="now"></div>
+ <div style="height:12px;background:var(--field);border-radius:6px;overflow:hidden;margin-top:10px"><i id="bar" style="display:block;height:100%;background:var(--acc)"></i></div><div class="kv" id="kv"></div></div></div>
+<div class="card"><h2>Key dates</h2><table id="tl"></table><p class="note" style="margin-top:12px">This is an estimate (about 40 weeks from the last period). Most babies arrive within two weeks either side. Follow your clinic's or doctor's schedule for check-ups and scans.</p></div>
+<script>
+{
+const S=LS.get('due',{lmp:'',cy:28});const d0=new Date();d0.setDate(d0.getDate()-70);$('#lmp').value=S.lmp||ymd(d0);$('#cy').value=S.cy;
+const F=d=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'}),add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+function calc(){S.lmp=$('#lmp').value;S.cy=$('#cy').value;LS.set('due',S);if(!S.lmp)return;const l=pdate(S.lmp),adj=Math.round(num(S.cy)||28)-28,edd=add(l,280+adj),t=new Date();t.setHours(0,0,0,0);
+ const ga=Math.round((t-l)/864e5)-adj,w=Math.floor(ga/7),d=ga%7,left=Math.round((edd-t)/864e5);
+ $('#edd').textContent=F(edd);$('#now').textContent=ga<0?'Date is in the future':ga>300?'Past the due date range':`${w} weeks ${d} days now`;$('#bar').style.width=Math.max(0,Math.min(100,ga/280*100))+'%';
+ $('#kv').innerHTML=[['Trimester',ga<0?'—':ga<98?'First':ga<196?'Second':'Third'],['Days to go',left>=0?left:'—'],['Conceived around',F(add(l,14+adj))]].map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('');
+ $('#tl').innerHTML='<tr><th>Milestone</th><th>Week</th><th>Date</th></tr>'+[['End of first trimester','13w 6d',13*7+6],['Second trimester begins','14w',98],['Third trimester begins','28w',196],['Full term','37w',259],['Due date','40w',280],['Two weeks past due','42w',294]]
+  .map(([n,wk,dd])=>`<tr><td>${n}</td><td>${wk}</td><td>${F(add(l,dd+adj))}</td></tr>`).join('')}
+document.addEventListener('input',calc);calc();
+}
+</script>

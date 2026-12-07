@@ -1,0 +1,20 @@
+{"t":"Kitchen Converter","s":"Cups, spoons and grams for baking and cooking, plus oven temperatures","acc":"#c1121f"}
+<div class="cols"><div class="card"><div class="g"><label>Amount<input id="v" type="number" inputmode="decimal" step="any"></label><label>Unit<select id="u"></select></label><label style="grid-column:1/-1">Ingredient<select id="ing"></select></label></div>
+ <div class="res" style="margin-top:14px"><div class="big" id="g" style="font-size:clamp(36px,9vw,56px)"></div><div class="kv" id="kv"></div></div>
+ <p class="mut" style="margin-top:10px">Uses US cups (240 ml). Weights are typical averages: how you scoop changes them a little. For baking, a kitchen scale is most accurate.</p></div>
+<div class="card"><h2>Oven temperatures</h2><table><tr><th>°C</th><th>°F</th><th>Gas</th><th>Description</th></tr>
+ <tr><td>140</td><td>275</td><td>1</td><td>Very low</td></tr><tr><td>150</td><td>300</td><td>2</td><td>Low</td></tr><tr><td>160</td><td>325</td><td>3</td><td>Moderately low</td></tr><tr><td>180</td><td>350</td><td>4</td><td>Moderate (most cakes)</td></tr>
+ <tr><td>190</td><td>375</td><td>5</td><td>Moderately hot</td></tr><tr><td>200</td><td>400</td><td>6</td><td>Hot</td></tr><tr><td>220</td><td>425</td><td>7</td><td>Hot</td></tr><tr><td>230</td><td>450</td><td>8</td><td>Very hot</td></tr></table>
+ <p class="mut">Fan (convection) ovens: use about 20 °C lower.</p></div></div>
+<script>
+{
+const ING={'Water':240,'Milk':245,'Cooking oil':218,'Coconut milk (santan)':240,'Condensed milk':306,'Honey':340,'All-purpose flour':125,'Self-raising flour':125,'Wheat flour (tepung gandum)':125,'Rice flour':158,'Cornflour':128,'Sugar (granulated)':200,'Brown sugar (packed)':220,'Icing sugar':120,'Butter':227,'Rice (uncooked)':185,'Rolled oats':90,'Cocoa powder':85,'Grated coconut':80,'Chopped nuts':120,'Salt':288,'Baking powder':230};
+const U={cup:240,'½ cup':120,'⅓ cup':80,'¼ cup':60,tbsp:15,tsp:5,ml:1,litre:1000,'fl oz':29.5735,g:'g',kg:'kg',oz:'oz'};
+const S=LS.get('kitchen',{v:1,u:'cup',ing:'All-purpose flour'});$('#ing').innerHTML=Object.keys(ING).map(k=>`<option>${esc(k)}</option>`).join('');$('#u').innerHTML=Object.keys(U).map(k=>`<option>${k}</option>`).join('');['v','u','ing'].forEach(k=>$('#'+k).value=S[k]);
+const f=x=>(+x.toFixed(x<10?1:0)).toLocaleString();
+function calc(){['v','u','ing'].forEach(k=>S[k]=$('#'+k).value);LS.set('kitchen',S);const v=num(S.v),gpm=ING[S.ing]/240,u=U[S.u];
+ const ml=u==='g'?v/gpm:u==='kg'?v*1000/gpm:u==='oz'?v*28.3495/gpm:v*u,g=ml*gpm;
+ $('#g').innerHTML=`${f(g)}<small>grams</small>`;$('#kv').innerHTML=[['Cups',f(ml/240)],['Tablespoons',f(ml/15)],['Teaspoons',f(ml/5)],['Millilitres',f(ml)],['Ounces (weight)',f(g/28.3495)],[`1 cup of ${S.ing}`,`${ING[S.ing]} g`]].map(([k,x])=>`<span>${esc(k)}</span><b>${x}</b>`).join('')}
+document.addEventListener('input',calc);calc();
+}
+</script>

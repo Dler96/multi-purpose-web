@@ -1,0 +1,15 @@
+{"t":"Running Pace","s":"Pace, speed and finish times for walks, runs and races","acc":"#f77f00"}
+<div class="cols"><div class="card"><div class="g"><label>Distance (km)<input id="d" type="number" inputmode="decimal" step="0.01"></label><label>Hours<input id="h" type="number" inputmode="numeric" min="0"></label><label>Minutes<input id="m" type="number" inputmode="numeric" min="0"></label><label>Seconds<input id="s" type="number" inputmode="numeric" min="0"></label></div>
+ <div class="seg" style="margin-top:12px" id="pre"><button data-d="5">5K</button><button data-d="10">10K</button><button data-d="21.0975">Half marathon</button><button data-d="42.195">Marathon</button></div></div>
+<div class="card res"><div class="mut">Pace</div><div class="big" id="pace"></div><div class="kv" id="kv"></div></div></div>
+<div class="card"><h2>At this pace</h2><table id="tbl"></table></div>
+<script>
+{
+const ids=['d','h','m','s'];const S=LS.get('pace',{d:5,h:0,m:30,s:0});ids.forEach(k=>$('#'+k).value=S[k]);
+const T=x=>{x=Math.round(x);const h=Math.floor(x/3600),m=Math.floor(x/60)%60,s=x%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+function calc(){ids.forEach(k=>S[k]=$('#'+k).value);LS.set('pace',S);const d=num(S.d),t=num(S.h)*3600+num(S.m)*60+num(S.s);if(!(d>0&&t>0)){$('#pace').textContent='—';return}
+ const p=t/d;$('#pace').innerHTML=`${T(p)}<small>per km</small>`;$('#kv').innerHTML=[['Speed',`${(d/t*3600).toFixed(2)} km/h`],['Per mile',T(p*1.609344)],['Per 400 m lap',T(p*.4)],['Total time',T(t)]].map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('');
+ $('#tbl').innerHTML='<tr><th>Distance</th><th class=n>Finish time</th></tr>'+[['1 km',1],['3 km',3],['5K',5],['10K',10],['15K',15],['Half marathon',21.0975],['Marathon',42.195]].map(([n,k])=>`<tr><td>${n}</td><td class=n>${T(p*k)}</td></tr>`).join('')}
+$('#pre').onclick=e=>{const b=e.target.closest('[data-d]');if(b){$('#d').value=b.dataset.d;calc()}};document.addEventListener('input',calc);calc();
+}
+</script>

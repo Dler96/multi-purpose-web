@@ -1,0 +1,35 @@
+{"t":"Focus Timer","s":"Work in focused blocks with short breaks (Pomodoro method)","acc":"#e2582b"}
+<style>.ring{position:relative;width:min(300px,80vw);aspect-ratio:1;margin:6px auto}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.ring b{font:800 clamp(48px,14vw,72px)/1 Archivo,system-ui;font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:8px;justify-content:center;margin-top:8px}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--acc)}.dots i.on{background:var(--acc)}</style>
+<div class="card" style="text-align:center"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--field)" stroke-width="8"/><circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>
+ <div><span class="mut" id="phase" style="font-size:16px;font-weight:700"></span><b id="time"></b></div></div>
+ <div class="dots" id="dots"></div>
+ <div class="row" style="justify-content:center"><button class="pri" id="go">Start</button><button id="skip">Skip</button><button id="rst">Reset</button></div>
+ <p class="mut" id="today"></p></div>
+<div class="card"><h2>Settings</h2><div class="g"><label>Focus (min)<input id="fw" type="number" inputmode="numeric" min="1"></label><label>Short break (min)<input id="fs" type="number" inputmode="numeric" min="1"></label>
+ <label>Long break (min)<input id="fl" type="number" inputmode="numeric" min="1"></label><label>Long break after<select id="fe"><option value="2">2 focus blocks</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label></div>
+ <label style="color:var(--ink);margin-top:10px"><input type="checkbox" id="auto"> Start the next block automatically</label></div>
+<script>
+{
+let C=LS.get('focuscfg',{w:25,s:5,l:15,e:4,auto:false});$('#fw').value=C.w;$('#fs').value=C.s;$('#fl').value=C.l;$('#fe').value=C.e;$('#auto').checked=C.auto;
+const today=ymd(new Date());let log=LS.get('focuslog',{});
+let phase='work',done=0,left=C.w*60,len=C.w*60,on=false,end=0,iv,ac=null;
+const label={work:'Focus',short:'Short break',long:'Long break'};
+function beep(n=3){if(!ac)return;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.35;o.frequency.value=phase==='work'?660:880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32)}}
+function draw(){const s=Math.max(0,Math.ceil(left));$('#time').textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;$('#phase').textContent=label[phase];
+ $('#arc').style.strokeDashoffset=len?(1-left/len)*100:0;$('#arc').style.stroke=phase==='work'?'var(--acc)':'var(--up)';
+ $('#dots').innerHTML=Array.from({length:C.e},(_,i)=>`<i class="${i<done%C.e||(done&&done%C.e===0&&phase==='long')?'on':''}"></i>`).join('');
+ $('#today').textContent=`Focus blocks today: ${log[today]||0} · ${(log[today]||0)*C.w} minutes`;document.title=on?`${$('#time').textContent} · ${label[phase]}`:'Focus Timer'}
+function setPhase(p){phase=p;len=(p==='work'?C.w:p==='short'?C.s:C.l)*60;left=len;draw()}
+function next(fromFinish){if(phase==='work'){if(fromFinish){done++;log[today]=(log[today]||0)+1;LS.set('focuslog',log)}setPhase(done%C.e===0&&done?'long':'short')}else setPhase('work');
+ if(fromFinish)beep(phase==='work'?2:3);if(!(fromFinish&&C.auto)){stop()}else start()}
+function start(){on=true;end=performance.now()+left*1000;$('#go').textContent='Pause';clearInterval(iv);iv=setInterval(()=>{left=(end-performance.now())/1000;if(left<=0){left=0;clearInterval(iv);next(true)}draw()},200)}
+function stop(){on=false;clearInterval(iv);$('#go').textContent='Start';draw()}
+$('#go').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}if(on){left=(end-performance.now())/1000;stop()}else start()};
+$('#skip').onclick=()=>{const was=on;stop();next(false);if(was)start()};
+$('#rst').onclick=()=>{stop();done=0;setPhase('work')};
+$$('#fw,#fs,#fl,#fe,#auto').forEach(el=>el.addEventListener('input',()=>{C={w:Math.max(1,num($('#fw').value)),s:Math.max(1,num($('#fs').value)),l:Math.max(1,num($('#fl').value)),e:+$('#fe').value,auto:$('#auto').checked};LS.set('focuscfg',C);if(!on)setPhase(phase)}));
+setPhase('work');
+}
+</script>

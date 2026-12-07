@@ -1,0 +1,19 @@
+{"t":"Scoreboard","s":"Keep score for badminton, futsal, takraw, carrom or any game","acc":"#ef476f"}
+<style>.sb2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.tm{border-radius:16px;padding:12px;text-align:center;color:#fff;user-select:none}
+.tm input{background:rgba(255,255,255,.18);color:#fff;border:0;text-align:center;font-weight:800;font-size:18px}.tm .s{font:800 clamp(80px,26vw,160px)/1 Archivo,system-ui;font-variant-numeric:tabular-nums;padding:14px 0;cursor:pointer}
+.tm .b{display:flex;gap:6px;justify-content:center}.tm .b button{background:rgba(255,255,255,.2);color:#fff;border:0;min-width:60px}.sets{font-weight:700;margin-top:6px}</style>
+<div class="sb2"><div class="tm" style="background:#ef476f" data-t="0"><input data-n aria-label="Team 1 name"><div class="s" data-tap>0</div><div class="b"><button data-d="-1">−1</button><button data-set>Won set</button></div><div class="sets" data-sets></div></div>
+<div class="tm" style="background:#118ab2" data-t="1"><input data-n aria-label="Team 2 name"><div class="s" data-tap>0</div><div class="b"><button data-d="-1">−1</button><button data-set>Won set</button></div><div class="sets" data-sets></div></div></div>
+<div class="row"><button id="swap">Swap sides</button><button id="rs">Reset scores</button><button id="ra">New match</button><label style="width:auto">Game to<input id="to" type="number" inputmode="numeric" style="width:90px" placeholder="21"></label></div>
+<p class="mut">Tap a big number to add a point.</p><p id="msg" style="font-weight:800;font-size:20px"></p>
+<script>
+{
+let S=LS.get('score',{n:['Team A','Team B'],s:[0,0],sets:[0,0],to:21,sw:false});$('#to').value=S.to||'';
+function draw(){$$('.tm').forEach((el,k)=>{const i=S.sw?1-k:k;el.dataset.t=i;el.querySelector('[data-n]').value=S.n[i];el.querySelector('[data-tap]').textContent=S.s[i];el.querySelector('[data-sets]').textContent=`Sets won: ${S.sets[i]}`;el.style.background=['#ef476f','#118ab2'][i]});
+ const to=num(S.to),w=to&&S.s.findIndex(x=>x>=to);$('#msg').textContent=to&&w>-1?`${S.n[w]} reached ${to}!`:'';LS.set('score',S)}
+$$('.tm').forEach(el=>{el.addEventListener('click',e=>{const i=+el.dataset.t;if(e.target.closest('[data-tap]')){S.s[i]++;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}}
+ if(e.target.closest('[data-d]'))S.s[i]=Math.max(0,S.s[i]-1);if(e.target.closest('[data-set]')){S.sets[i]++;S.s=[0,0]}draw()});
+ el.querySelector('[data-n]').addEventListener('input',e=>{S.n[+el.dataset.t]=e.target.value;LS.set('score',S)})});
+$('#swap').onclick=()=>{S.sw=!S.sw;draw()};$('#rs').onclick=()=>{S.s=[0,0];draw()};$('#ra').onclick=()=>{S.s=[0,0];S.sets=[0,0];draw()};$('#to').oninput=()=>{S.to=$('#to').value;draw()};draw();
+}
+</script>

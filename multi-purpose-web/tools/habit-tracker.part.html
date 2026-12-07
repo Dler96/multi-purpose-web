@@ -1,0 +1,25 @@
+{"t":"Habit Tracker","s":"Tick off daily habits and keep your streaks going","acc":"#6a4c93"}
+<div id="kitStatus"></div>
+<div class="card"><form id="add" class="row" style="margin-top:0"><input id="n" maxlength="40" placeholder="New habit, e.g. Drink 8 glasses of water" style="flex:1;min-width:200px"><button class="pri">Add habit</button></form></div>
+<div class="card" style="overflow-x:auto"><table id="grid" style="min-width:520px"></table><p class="mut" style="margin-top:8px">Tap a box to tick or untick that day.</p></div>
+<style>#grid th,#grid td{text-align:center;padding:6px 3px}#grid td:first-child,#grid th:first-child{text-align:left;min-width:140px}
+.dy{width:36px;height:36px;border-radius:8px;border:2px solid var(--line);background:var(--card);padding:0;min-height:36px;font-size:16px}.dy.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.today{color:var(--acc);font-weight:800}.st{font-size:13px;color:var(--mut);white-space:nowrap}.hn{display:flex;gap:6px;align-items:center}.hn button{min-height:30px;padding:2px 8px;font-size:12px}</style>
+<script>
+{
+let S,save;const DAYS=innerWidth<600?7:14;
+const key=d=>ymd(d),back=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return d};
+function streak(h){let s=0,d=back(0);if(!h.days[key(d)])d=back(1);while(h.days[key(d)]){s++;d.setDate(d.getDate()-1)}return s}
+function best(h){const ks=Object.keys(h.days).filter(k=>h.days[k]).sort();let b=0,c=0,prev=null;for(const k of ks){const d=pdate(k);c=prev&&(d-prev)/864e5===1?c+1:1;b=Math.max(b,c);prev=d}return b}
+function month(h){const n=new Date(),dd=n.getDate();let c=0;for(let i=1;i<=dd;i++)if(h.days[ymd(new Date(n.getFullYear(),n.getMonth(),i))])c++;return Math.round(c/dd*100)}
+function render(){const ds=Array.from({length:DAYS},(_,i)=>back(DAYS-1-i));
+ $('#grid').innerHTML=`<tr><th>Habit</th>${ds.map((d,i)=>`<th class="${i===DAYS-1?'today':''}"><span class=st>${d.toLocaleDateString('en-GB',{weekday:'narrow'})}</span><br>${d.getDate()}</th>`).join('')}<th>Streak</th></tr>`+
+  (S.habits.map(h=>`<tr data-id="${h.id}"><td><div class=hn><b>${esc(h.name)}</b><button data-del aria-label="Delete habit">✕</button></div><span class=st>Best ${best(h)} · this month ${month(h)}%</span></td>${ds.map(d=>{const k=key(d);return`<td><button class="dy ${h.days[k]?'on':''}" data-k="${k}" aria-label="${esc(h.name)} ${k}">${h.days[k]?'✓':''}</button></td>`}).join('')}<td><b>${streak(h)}</b> 🔥</td></tr>`).join('')||`<tr><td colspan=${DAYS+2} class=mut>Add your first habit above.</td></tr>`)}
+function commit(){save(S);render()}
+$('#add').onsubmit=e=>{e.preventDefault();const n=$('#n').value.trim();if(!n)return;S.habits.push({id:uid(),name:n,days:{}});$('#n').value='';commit()};
+$('#grid').onclick=e=>{const row=e.target.closest('[data-id]');if(!row)return;const h=S.habits.find(x=>x.id===row.dataset.id);const b=e.target.closest('[data-k]');
+ if(b){if(h.days[b.dataset.k])delete h.days[b.dataset.k];else h.days[b.dataset.k]=1;commit()}
+ if(e.target.closest('[data-del]')){const d=e.target.closest('[data-del]');if(!d.dataset.sure){d.dataset.sure=1;d.textContent='Delete?';return}S.habits=S.habits.filter(x=>x!==h);commit()}};
+(async()=>{const c=await cloud('habits',null);save=c.save;S=c.data||{habits:[]};render()})();
+}
+</script>

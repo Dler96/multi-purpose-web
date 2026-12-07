@@ -1,0 +1,24 @@
+{"t":"Notes","s":"Quick notes that follow you between phone and PC","acc":"#f4a261","on":"#111"}
+<div id="kitStatus"></div>
+<div class="cols" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)">
+<div class="card"><div class="row" style="margin-top:0"><input id="q" type="search" placeholder="Search notes" style="flex:1"><button class="pri" id="new">+ New</button></div><div class="list" id="list" style="margin-top:6px"></div></div>
+<div class="card" id="ed"><input id="ti" placeholder="Title" maxlength="80" style="font-weight:800;font-size:20px"><textarea id="bd" style="min-height:320px;margin-top:8px;font-family:Archivo,system-ui;font-size:16px" placeholder="Write here…"></textarea>
+ <div class="row"><button id="pin">📌 Pin</button><button id="cp">Copy</button><button id="del">Delete</button><span class="mut" id="when"></span></div></div></div>
+<style>#list>div{cursor:pointer;flex-direction:column;align-items:flex-start;gap:2px}#list>div.on{background:var(--field);border-radius:8px;padding-inline:8px}#list .p{color:var(--mut);font-size:13px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}</style>
+<script>
+{
+let S,save,cur=null;
+const get=()=>S.notes.find(n=>n.id===cur);
+function list(){const q=$('#q').value.trim().toLowerCase(),ns=S.notes.filter(n=>!q||(n.t+' '+n.b).toLowerCase().includes(q)).sort((a,b)=>(b.pin||0)-(a.pin||0)||b.u-a.u);
+ $('#list').innerHTML=ns.map(n=>`<div data-id="${n.id}" class="${n.id===cur?'on':''}"><b>${n.pin?'📌 ':''}${esc(n.t||'Untitled')}</b><span class=p>${esc(n.b.slice(0,140))}</span><span class=mut style="font-size:12px">${new Date(n.u).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></div>`).join('')||'<p class=mut>No notes yet.</p>'}
+function open(id){cur=id;const n=get();$('#ed').hidden=!n;if(n){$('#ti').value=n.t;$('#bd').value=n.b;$('#pin').textContent=n.pin?'Unpin':'📌 Pin';$('#when').textContent='Edited '+new Date(n.u).toLocaleString('en-GB')}list()}
+function edit(){const n=get();if(!n)return;n.t=$('#ti').value;n.b=$('#bd').value;n.u=Date.now();save(S);list()}
+$('#new').onclick=()=>{const n={id:uid(),t:'',b:'',u:Date.now()};S.notes.push(n);save(S);open(n.id);$('#ti').focus();if(innerWidth<760)$('#ed').scrollIntoView({behavior:'smooth'})};
+$('#list').onclick=e=>{const r=e.target.closest('[data-id]');if(r){open(r.dataset.id);if(innerWidth<760)$('#ed').scrollIntoView({behavior:'smooth'})}};
+$('#ti').oninput=edit;$('#bd').oninput=edit;$('#q').oninput=list;
+$('#pin').onclick=()=>{const n=get();if(n){n.pin=!n.pin;save(S);open(cur)}};$('#cp').onclick=e=>{const n=get();if(n)copyText((n.t?n.t+'\n\n':'')+n.b,e.currentTarget)};
+$('#del').onclick=()=>{const b=$('#del');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete'},3000);return}
+ S.notes=S.notes.filter(n=>n.id!==cur);save(S);delete b.dataset.sure;b.textContent='Delete';open(S.notes[0]?.id||null)};
+(async()=>{const c=await cloud('notes',null);save=c.save;S=c.data||{notes:[]};open(S.notes.slice().sort((a,b)=>b.u-a.u)[0]?.id||null)})();
+}
+</script>

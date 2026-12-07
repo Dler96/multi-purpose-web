@@ -1,0 +1,23 @@
+{"t":"Tile Tap","s":"Tap only the dark tiles as they fall, and never miss one","acc":"#111111"}
+<script src="game.js"></script>
+<div class="row" style="margin-top:0;justify-content:space-between"><b id="sc" style="font-size:18px"></b><button id="mu"></button></div>
+<div id="box" style="margin-top:8px;max-width:380px;margin-inline:auto"></div><p class="mut" style="text-align:center">Each tile plays a note. Tapping a white space or letting a dark tile pass ends the game.</p>
+<script>
+{
+const W=360,H=600,TH=150,cv=G.canvas($('#box'),W,H),x=cv.x,MEL=[64,62,60,62,64,64,64,62,62,62,64,67,67,64,62,60,62,64,64,64,64,62,62,64,62,60];
+let rows,sp,score,state='ready',mi=0,flash=null;
+function reset(){rows=[];for(let i=0;i<6;i++)rows.push({y:H-TH*(i+1)-TH,c:G.rnd(4),hit:false});sp=260;score=0;mi=0;state='ready';hud()}
+function hud(){$('#sc').textContent=`Score ${score} · Best ${G.best('tiles')}`}
+const note=n=>G.beep(440*Math.pow(2,(n-69)/12),.25,'triangle',.12);
+cv.c.addEventListener('pointerdown',e=>{e.preventDefault();if(state==='over'){reset();return}const p=cv.pos(e),col=Math.floor(p.x/(W/4));
+ const row=rows.filter(r=>!r.hit).sort((a,b)=>b.y-a.y)[0];if(!row)return;
+ if(state==='ready'){if(col===row.c&&p.y>row.y&&p.y<row.y+TH){state='play'}else return}
+ if(col===row.c&&p.y>row.y-30&&p.y<row.y+TH+30){row.hit=true;score++;note(MEL[mi++%MEL.length]);hud()}else{flash={x:col,y:p.y};end()}});
+function end(){state='over';G.vib(250);G.beep(110,.5,'sawtooth');G.best('tiles',score);hud()}
+G.loop(dt=>{if(state==='play'){sp+=7*dt;rows.forEach(r=>r.y+=sp*dt);const low=rows.find(r=>!r.hit&&r.y>H);if(low){flash={x:low.c,y:H-40};end()}rows=rows.filter(r=>r.y<H+TH);while(rows.length<6){const top=Math.min(...rows.map(r=>r.y));rows.push({y:top-TH,c:G.rnd(4),hit:false})}}
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);x.strokeStyle='#ddd';for(let i=1;i<4;i++){x.beginPath();x.moveTo(i*W/4,0);x.lineTo(i*W/4,H);x.stroke()}
+ rows.forEach(r=>{x.fillStyle=r.hit?'#d8d8d8':'#111';x.fillRect(r.c*W/4+1,r.y+1,W/4-2,TH-2);if(state==='ready'&&r===rows.filter(q=>!q.hit).sort((a,b)=>b.y-a.y)[0]){x.fillStyle='#fff';x.font='bold 20px Archivo,sans-serif';x.textAlign='center';x.fillText('Start',r.c*W/4+W/8,r.y+TH/2+6)}});
+ if(state==='over'){if(flash){x.fillStyle='rgba(230,57,70,.7)';x.fillRect(flash.x*W/4,flash.y-TH/2,W/4,TH)}x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.textAlign='center';x.font='bold 34px Archivo,sans-serif';x.fillText(`Score ${score}`,W/2,H/2-10);x.font='18px Archivo,sans-serif';x.fillText('Tap to play again',W/2,H/2+26)}});
+G.muteBtn($('#mu'));reset();
+}
+</script>

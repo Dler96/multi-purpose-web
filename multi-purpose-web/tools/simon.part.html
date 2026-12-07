@@ -1,0 +1,23 @@
+{"t":"Simon","s":"Watch the colours light up, then repeat the pattern. It grows every round","acc":"#3a86ff"}
+<script src="game.js"></script>
+<style>#sm{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:380px;margin:12px auto;aspect-ratio:1;user-select:none;touch-action:manipulation}
+#sm button{border:0;min-height:0;padding:0;opacity:.45;transition:opacity .08s,transform .08s}#sm button.lit{opacity:1;transform:scale(.97);box-shadow:0 0 30px currentColor}
+#sm button:nth-child(1){background:#2b9348;color:#2b9348;border-radius:100% 12px 12px 12px}#sm button:nth-child(2){background:#e63946;color:#e63946;border-radius:12px 100% 12px 12px}
+#sm button:nth-child(3){background:#ffd60a;color:#ffd60a;border-radius:12px 12px 12px 100%}#sm button:nth-child(4){background:#3a86ff;color:#3a86ff;border-radius:12px 12px 100% 12px}</style>
+<p id="msg" style="text-align:center;font-weight:800;font-size:20px">Press Start</p><div id="sm"><button data-i="0" aria-label="Green"></button><button data-i="1" aria-label="Red"></button><button data-i="2" aria-label="Yellow"></button><button data-i="3" aria-label="Blue"></button></div>
+<div class="row" style="justify-content:center"><button class="pri" id="go">Start</button><label style="color:var(--ink)"><input type="checkbox" id="strict"> Strict (one mistake ends it)</label><button id="mu"></button></div>
+<script>
+{
+const F=[392,330,262,196],B=$$('#sm button');let seq=[],inp=0,ready=false,lives=1;
+const lite=(i,ms=350)=>{B[i].classList.add('lit');G.beep(F[i],ms/1000,'triangle',.15);setTimeout(()=>B[i].classList.remove('lit'),ms)};
+function show(){ready=false;$('#msg').textContent=`Round ${seq.length} · watch…`;const sp=Math.max(220,560-seq.length*20);seq.forEach((v,k)=>setTimeout(()=>lite(v,sp*.8),600+k*sp));
+ setTimeout(()=>{ready=true;inp=0;$('#msg').textContent=`Round ${seq.length} · your turn`},600+seq.length*sp)}
+function next(){seq.push(G.rnd(4));show()}
+function start(){seq=[];lives=$('#strict').checked?1:2;next();$('#go').textContent='Restart'}
+$('#sm').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-i]');if(!b||!ready)return;const i=+b.dataset.i;lite(i,200);
+ if(i!==seq[inp]){lives--;G.vib(200);if(lives<=0){ready=false;G.beep(110,.6,'sawtooth');G.best('simon',seq.length-1);$('#msg').textContent=`Game over · you reached ${seq.length-1} · best ${G.best('simon')}`;return}
+  $('#msg').textContent='Oops! Watch again…';setTimeout(show,700);return}
+ inp++;if(inp===seq.length){ready=false;G.best('simon',seq.length);setTimeout(next,700)}});
+$('#go').onclick=start;G.muteBtn($('#mu'));$('#msg').textContent=`Press Start · best ${G.best('simon')}`;
+}
+</script>

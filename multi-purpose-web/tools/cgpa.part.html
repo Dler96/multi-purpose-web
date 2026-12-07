@@ -1,0 +1,22 @@
+{"t":"GPA & CGPA","s":"Semester GPA and overall CGPA on the 4.00 scale","acc":"#1d3557"}
+<div class="cols"><div class="card"><h2>This semester</h2><div id="list"></div><button id="add" style="margin-top:8px">+ Add subject</button>
+ <h2 style="margin-top:16px">Before this semester (optional)</h2><div class="g"><label>Current CGPA<input id="pc" type="number" inputmode="decimal" step="0.01" max="4"></label><label>Credits completed<input id="pcr" type="number" inputmode="numeric"></label></div></div>
+<div class="card res"><div class="mut">Semester GPA</div><div class="big" id="gpa"></div><div class="mut" style="margin-top:12px">New CGPA</div><div class="big" id="cg" style="font-size:44px"></div><div class="kv" id="kv"></div>
+ <p class="mut" style="margin-top:10px">Grade points used: A/A+ 4.00, A− 3.67, B+ 3.33, B 3.00, B− 2.67, C+ 2.33, C 2.00, C− 1.67, D+ 1.33, D 1.00, E/F 0. Check your university's scale.</p></div></div>
+<style>.sb{display:grid;grid-template-columns:minmax(0,1.6fr) 5em 5.5em 40px;gap:6px;align-items:end;padding:6px 0;border-bottom:1px solid var(--line)}.sb button{min-height:44px;padding:0}</style>
+<script>
+{
+const G={'A+':4,'A':4,'A-':3.67,'B+':3.33,'B':3,'B-':2.67,'C+':2.33,'C':2,'C-':1.67,'D+':1.33,'D':1,'E':0,'F':0};
+let S=LS.get('cgpa',{s:[{n:'Subject 1',c:3,g:'A-'},{n:'Subject 2',c:3,g:'B+'},{n:'Subject 3',c:4,g:'A'},{n:'Subject 4',c:2,g:'B'}],pc:'',pcr:''});
+$('#pc').value=S.pc;$('#pcr').value=S.pcr;
+function draw(){$('#list').innerHTML=S.s.map((x,i)=>`<div class=sb data-i="${i}"><label>Subject<input data-f=n value="${esc(x.n)}"></label><label>Credits<input data-f=c type=number inputmode=numeric value="${x.c}"></label>
+ <label>Grade<select data-f=g>${Object.keys(G).map(g=>`<option ${g===x.g?'selected':''}>${g}</option>`).join('')}</select></label><button data-del aria-label="Remove">×</button></div>`).join('');calc()}
+function calc(){S.pc=$('#pc').value;S.pcr=$('#pcr').value;LS.set('cgpa',S);const cr=S.s.reduce((a,x)=>a+num(x.c),0),pts=S.s.reduce((a,x)=>a+num(x.c)*G[x.g],0),gpa=cr?pts/cr:0;
+ $('#gpa').textContent=gpa.toFixed(2);const pc=num(S.pc),pcr=num(S.pcr),tc=cr+pcr,cg=tc?(pts+pc*pcr)/tc:0;$('#cg').textContent=pcr?cg.toFixed(2):gpa.toFixed(2);
+ const cls=x=>x>=3.67?'First class (most universities)':x>=3?'Second class upper':x>=2.5?'Second class lower':x>=2?'Pass':'Below 2.00';
+ $('#kv').innerHTML=[['Credits this semester',cr],['Total credits',tc],['Grade points',pts.toFixed(2)],['Standing',cls(pcr?cg:gpa)]].map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('')}
+$('#list').addEventListener('input',e=>{const r=e.target.closest('[data-i]'),f=e.target.dataset.f;if(!r||!f)return;S.s[+r.dataset.i][f]=f==='c'?num(e.target.value):e.target.value;calc()});
+$('#list').addEventListener('click',e=>{if(e.target.closest('[data-del]')){S.s.splice(+e.target.closest('[data-i]').dataset.i,1);draw()}});
+$('#add').onclick=()=>{S.s.push({n:'Subject '+(S.s.length+1),c:3,g:'A'});draw()};['#pc','#pcr'].forEach(s=>$(s).oninput=calc);draw();
+}
+</script>

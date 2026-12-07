@@ -1,0 +1,128 @@
+{"t":"Kingdom Clash","s":"A real-time strategy battle. Mine gold, train workers, warriors and archers, build towers and destroy the enemy castle","acc":"#1d4ed8"}
+<script src="game.js"></script>
+<style>.bar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.bar button{min-height:50px;padding:4px 2px;font-size:12px;line-height:1.15;flex-direction:column;gap:1px}.bar button b{font-size:14px}.bar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bar button:disabled{opacity:.45}#top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-weight:700}
+@media (orientation:landscape) and (max-height:520px){.top,#hint{display:none}.wrap{padding-top:4px}#stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:10px;align-items:start}.bar{grid-template-columns:repeat(5,1fr)}.bar button{min-height:42px}}</style>
+<div id="top"><span id="hud" style="font-size:14px"></span><span style="display:flex;gap:4px"><select id="df" style="width:auto"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option></select> <button id="sp">1×</button> <button id="ps">⏸</button> <button id="mu"></button></span></div>
+<div id="stage"><div id="box" style="margin-top:6px"></div><div>
+<div class="bar"><button data-tr="worker"><b>👷</b>Worker 50</button><button data-tr="warrior"><b>⚔️</b>Warrior 80</button><button data-tr="archer"><b>🏹</b>Archer 100</button><button id="tw"><b>🗼</b>Tower 150</button><button id="up"><b>⬆️</b><span id="upl">Upgrade</span></button></div>
+<div class="bar"><button id="sa"><b>🛡️</b>Select army</button><button id="sw"><b>⛏️</b>Workers</button><button id="atk"><b>🚩</b>Attack!</button><button id="dfd"><b>🏰</b>Defend</button><button id="ds"><b>✖</b>Clear</button></div>
+<p class="mut" id="hint" style="margin-top:8px">Tap your unit to select it, or drag a box around several. Then tap the ground to move, an enemy to attack, or a gold mine to send workers to mine it. Towers must go in your half of the map.</p></div></div>
+<script>
+{
+const W=360,H=470,cv=G.canvas($('#box'),W,H),x=cv.x;
+const ST={worker:{hp:40,dmg:3,rng:10,spd:40,cd:1,cost:50,r:5,time:3,ag:22},warrior:{hp:140,dmg:13,rng:12,spd:34,cd:1,cost:80,r:7,time:5,ag:80},archer:{hp:70,dmg:10,rng:78,spd:37,cd:1.25,cost:100,r:6,time:5,ag:95}};
+const UPC=[200,300,400],CAP=30,COL=['#2563eb','#dc2626'],DARK=['#1e3a8a','#7f1d1d'];
+let U,B,M,fx,gold,lvl,sel,place,state='title',spd=1,diff=1,ai,time,nid,msg,msgT;
+const grass=Array.from({length:70},()=>[Math.random()*W,Math.random()*H,4+Math.random()*10]);
+const d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function init(){diff=+$('#df').value;nid=1;U=[];fx=[];gold=[150,150];lvl=[0,0];sel=new Set();place=false;time=0;msgT=0;
+ B=[{id:nid++,k:'base',side:0,x:180,y:425,r:22,hp:1500,max:1500,q:[],t:0,cd:0},{id:nid++,k:'base',side:1,x:180,y:50,r:22,hp:1500,max:1500,q:[],t:0,cd:0}];
+ M=[{x:80,y:400,g:1500},{x:280,y:400,g:1500},{x:80,y:75,g:1500},{x:280,y:75,g:1500},{x:30,y:235,g:2500},{x:330,y:235,g:2500}];
+ ai={think:0,wave:[8,6,5][diff],sent:0,towers:0};for(const s of[0,1])for(let i=0;i<3;i++)spawn(s,'worker');}
+function base(s){return B.find(b=>b.k==='base'&&b.side===s)}
+function spawn(s,k){const b=base(s),st=ST[k],a=Math.random()*Math.PI-(s?0:Math.PI);const u={id:nid++,k,side:s,x:b.x+Math.cos(a)*32,y:b.y+(s?30:-30)+Math.sin(a)*6,hp:st.hp,max:st.hp,cd:0,st:'idle',tx:0,ty:0,tg:null,mine:null,carry:0,ph:'',mt:0,am:null};U.push(u);if(k==='worker')autoMine(u);return u}
+function pop(s){return U.filter(u=>u.side===s).length+base(s).q.length}
+function train(s,k){const b=base(s);if(!b||gold[s]<ST[k].cost||pop(s)>=CAP||b.q.length>=5)return false;gold[s]-=ST[k].cost;b.q.push(k);return true}
+function autoMine(u){const b=base(u.side);const m=M.filter(m=>m.g>0).sort((p,q)=>(d2(p,b)+d2(p,u)*.3)-(d2(q,b)+d2(q,u)*.3))[0];if(m){u.st='gather';u.mine=m;u.ph='toMine';u.tg=null}else u.st='idle'}
+function canTower(s,px,py){return s===0?py>H/2+20&&py<H-14&&px>14&&px<W-14&&!B.some(b=>Math.hypot(b.x-px,b.y-py)<b.r+16)&&!M.some(m=>Math.hypot(m.x-px,m.y-py)<24):true}
+function tower(s,px,py){if(gold[s]<150||!canTower(s,px,py))return false;gold[s]-=150;B.push({id:nid++,k:'tower',side:s,x:px,y:py,r:10,hp:60,max:450,build:0,cd:0});return true}
+function upgrade(s){if(lvl[s]>=3||gold[s]<UPC[lvl[s]])return false;gold[s]-=UPC[lvl[s]];lvl[s]++;return true}
+function order(units,px,py,mode){const list=[...units];const n=list.length,cols=Math.ceil(Math.sqrt(n));list.forEach((u,i)=>{const ox=(i%cols-(cols-1)/2)*13,oy=(Math.floor(i/cols)-(Math.ceil(n/cols)-1)/2)*13;u.tx=Math.max(8,Math.min(W-8,px+ox));u.ty=Math.max(8,Math.min(H-8,py+oy));u.st=mode;u.tg=null;u.mine=null;u.am=mode==='amove'?{x:u.tx,y:u.ty}:null})}
+const enemies=s=>[...U.filter(u=>u.side!==s&&u.hp>0),...B.filter(b=>b.side!==s&&b.hp>0)];
+function nearestEnemy(u,range){let best=null,bd=range;for(const e of enemies(u.side)){const d=d2(u,e)-(e.r||0);if(d<bd){bd=d;best=e}}return best}
+function hit(a,t,dmg){t.hp-=dmg*(1+.2*lvl[a.side]);if(a.k==='archer'||a.k==='tower'||a.k==='base')fx.push({x1:a.x,y1:a.y-(a.k==='tower'?10:0),x2:t.x,y2:t.y,t:.15,c:COL[a.side]});else fx.push({x:t.x,y:t.y,t:.12,c:'#fff',s:1});
+ if(t.hp<=0&&t.k==='base'){state=t.side===0?'lose':'win';if(state==='win')G.bestLow('kingdom_'+diff,Math.round(time));G.beep(state==='win'?880:110,.8,state==='win'?'triangle':'sawtooth');if(state==='win')G.vib([80,40,80])}}
+/* ---------- simulation ---------- */
+function step(dt){if(state!=='play')return;time+=dt;msgT=Math.max(0,msgT-dt);
+ for(const b of B){if(b.hp<=0)continue;if(b.k==='tower'&&b.build<1){b.build=Math.min(1,b.build+dt/8);b.hp=Math.min(b.max,b.hp+390*dt/8);continue}
+  if(b.k==='base'&&b.q.length){b.t+=dt;if(b.t>=ST[b.q[0]].time){b.t=0;const u=spawn(b.side,b.q.shift());if(b.side===0&&u.k!=='worker'&&rally)order([u],rally.x,rally.y,'move')}}
+  b.cd-=dt;if(b.cd<=0){const rg=b.k==='base'?80:100,e=nearestEnemy(b,rg);if(e){hit(b,e,b.k==='base'?7:12);b.cd=1}}}
+ for(const u of U){if(u.hp<=0)continue;const st=ST[u.k];u.cd-=dt;
+  if(u.tg&&u.tg.hp<=0){u.tg=null;if(u.st==='attack')u.st=u.am?'amove':'idle';if(u.am){u.tx=u.am.x;u.ty=u.am.y}}
+  if(!u.tg&&(u.st==='idle'||u.st==='amove'||(u.st==='gather'&&u.k==='worker'&&false))){const e=nearestEnemy(u,st.ag);if(e){u.tg=e;if(u.st==='idle')u.home={x:u.x,y:u.y}}}
+  if(u.tg){const t=u.tg,d=d2(u,t)-(t.r||ST[t.k]?.r||6)-st.r;if(d>st.rng){mv(u,t.x,t.y,st.spd*dt)}else if(u.cd<=0){hit(u,t,st.dmg);u.cd=st.cd;if(u.side===0&&u.k!=='archer')G.beep(200+Math.random()*80,.03,'square',.02)}
+   if(u.home&&u.st==='idle'&&d2(u,u.home)>140){u.tg=null;u.st='move';u.tx=u.home.x;u.ty=u.home.y;u.home=null}continue}
+  if(u.st==='move'||u.st==='amove'){if(Math.hypot(u.tx-u.x,u.ty-u.y)<3){u.st='idle';u.am=null;u.home=null}else mv(u,u.tx,u.ty,st.spd*dt)}
+  else if(u.st==='gather'){const m=u.mine,b=base(u.side);if(!b)continue;
+   if(u.ph==='toMine'){if(!m||m.g<=0){if(u.carry){u.ph='toBase'}else{autoMine(u);continue}}else if(d2(u,m)<14){u.ph='mining';u.mt=1.4}else mv(u,m.x,m.y,st.spd*dt)}
+   else if(u.ph==='mining'){u.mt-=dt;if(u.mt<=0){const take=Math.min(8,m.g);m.g-=take;u.carry=take;u.ph='toBase'}}
+   else if(u.ph==='toBase'){if(d2(u,b)<b.r+8){gold[u.side]+=Math.round(u.carry*(u.side===1?[.8,1,1.3][diff]:1));u.carry=0;u.ph='toMine';if(!m||m.g<=0)autoMine(u)}else mv(u,b.x,b.y,st.spd*dt)}}}
+ // keep units apart
+ for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){const a=U[i],b=U[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,m=ST[a.k].r+ST[b.k].r-1;if(d<m&&!(a.st==='gather'&&b.st==='gather')){const p=(m-d)/2,nx=dx/d,ny=dy/d;a.x-=nx*p;a.y-=ny*p;b.x+=nx*p;b.y+=ny*p}}
+ for(const u of U)for(const b of B){if(b.hp<=0||(u.st==='gather'&&b.k==='base'&&b.side===u.side))continue;const d=d2(u,b),m=b.r+ST[u.k].r;if(d<m&&d>0){u.x+=(u.x-b.x)/d*(m-d);u.y+=(u.y-b.y)/d*(m-d)}}
+ U.forEach(u=>{u.x=Math.max(4,Math.min(W-4,u.x));u.y=Math.max(4,Math.min(H-4,u.y))});
+ U=U.filter(u=>{if(u.hp<=0){fx.push({x:u.x,y:u.y,t:.4,c:COL[u.side],s:2});sel.delete(u);return false}return true});B=B.filter(b=>b.hp>0||b.k==='base');
+ fx.forEach(f=>f.t-=dt);fx=fx.filter(f=>f.t>0);
+ ai.think-=dt;if(ai.think<=0){ai.think=1;think()}}
+function mv(u,tx,ty,s){const dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy);if(d<.01)return;u.x+=dx/d*Math.min(s,d);u.y+=dy/d*Math.min(s,d)}
+/* ---------- computer opponent ---------- */
+function think(){const s=1,b=base(1),mine=U.filter(u=>u.side===s),wk=mine.filter(u=>u.k==='worker'),army=mine.filter(u=>u.k!=='worker');
+ if(wk.length<[6,8,10][diff]&&b.q.length<2)train(s,'worker');
+ else if(b.q.length<2){if(lvl[1]<3&&time>[240,180,120][diff]&&gold[1]>UPC[lvl[1]]+80)upgrade(1);else train(s,Math.random()<.55?'warrior':'archer')}
+ if(diff>0&&time>[0,150,90][diff]&&ai.towers<diff&&gold[1]>=200){if(tower(1,180+(ai.towers?60:-60),110))ai.towers++}
+ // defend
+ const intr=enemies(1).filter(e=>e.k!=='base'&&e.y<195);if(intr.length){const c=intr[0];army.filter(u=>!u.tg).forEach(u=>{u.st='amove';u.tx=c.x;u.ty=c.y;u.am={x:c.x,y:c.y}})}
+ // attack in waves
+ else if(time>[240,160,110][diff]&&army.filter(u=>u.st==='idle').length>=ai.wave){const pb=base(0);order(army.filter(u=>u.st==='idle'||u.st==='move'),pb.x,pb.y-10,'amove');ai.sent++;ai.wave+=[2,2,1][diff];msg='⚠ Enemy attack incoming!';msgT=3;G.beep(300,.4,'sawtooth',.05)}}
+/* ---------- drawing ---------- */
+function draw(t){x.fillStyle='#5f9e4a';x.fillRect(0,0,W,H);x.fillStyle='rgba(0,0,0,.06)';grass.forEach(([a,b,r])=>{x.beginPath();x.arc(a,b,r,0,7);x.fill()});
+ x.strokeStyle='rgba(255,255,255,.18)';x.setLineDash([6,8]);x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();x.setLineDash([]);
+ if(place){x.fillStyle='rgba(255,255,255,.12)';x.fillRect(0,H/2+20,W,H/2-34)}
+ if(rally){x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.moveTo(rally.x,rally.y);x.lineTo(rally.x,rally.y-14);x.stroke();x.fillStyle=COL[0];x.fillRect(rally.x,rally.y-14,9,6)}
+ M.forEach(m=>{if(m.g<=0){x.fillStyle='rgba(0,0,0,.15)';x.beginPath();x.arc(m.x,m.y,10,0,7);x.fill();return}x.fillStyle='#7a6a55';x.beginPath();x.arc(m.x,m.y,13,0,7);x.fill();x.fillStyle='#ffd60a';[[-4,-3,5],[4,1,4],[-1,5,3.5],[5,-6,3]].forEach(([a,b,r])=>{x.beginPath();x.arc(m.x+a,m.y+b,r,0,7);x.fill()});
+  x.fillStyle='#fff';x.font='bold 9px system-ui';x.textAlign='center';x.fillText(m.g,m.x,m.y+24)});
+ for(const b of B){if(b.hp<=0)continue;x.globalAlpha=b.k==='tower'&&b.build<1?.55:1;
+  if(b.k==='base'){x.fillStyle=DARK[b.side];x.fillRect(b.x-22,b.y-14,44,30);x.fillStyle=COL[b.side];x.fillRect(b.x-20,b.y-12,40,26);for(let i=0;i<5;i++){x.fillStyle=DARK[b.side];x.fillRect(b.x-22+i*10,b.y-20,6,7)}x.fillStyle='#3b2a1a';x.fillRect(b.x-5,b.y+2,10,14);
+   if(b.q.length){x.fillStyle='rgba(0,0,0,.5)';x.fillRect(b.x-20,b.y+18,40,4);x.fillStyle='#ffd60a';x.fillRect(b.x-20,b.y+18,40*b.t/ST[b.q[0]].time,4)}}
+  else{x.fillStyle=DARK[b.side];x.fillRect(b.x-8,b.y-14,16,24);x.fillStyle=COL[b.side];x.fillRect(b.x-6,b.y-12,12,20);x.fillStyle=DARK[b.side];x.fillRect(b.x-9,b.y-18,4,5);x.fillRect(b.x-2,b.y-18,4,5);x.fillRect(b.x+5,b.y-18,4,5)}
+  x.globalAlpha=1;hp(b.x,b.y-(b.k==='base'?27:23),b.k==='base'?44:20,b.hp/b.max)}
+ for(const u of U){const r=ST[u.k].r;if(sel.has(u)){x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(u.x,u.y,r+3,0,7);x.stroke()}
+  x.fillStyle=COL[u.side];x.strokeStyle=DARK[u.side];x.lineWidth=1.5;x.beginPath();
+  if(u.k==='archer'){x.moveTo(u.x,u.y-r-1);x.lineTo(u.x+r,u.y+r-1);x.lineTo(u.x-r,u.y+r-1);x.closePath()}else x.arc(u.x,u.y,r,0,7);x.fill();x.stroke();
+  if(u.k==='warrior'){x.strokeStyle='#e5e7eb';x.lineWidth=2;x.beginPath();x.moveTo(u.x-3,u.y+3);x.lineTo(u.x+4,u.y-4);x.stroke()}
+  if(u.k==='worker'&&u.carry){x.fillStyle='#ffd60a';x.beginPath();x.arc(u.x+3,u.y-4,2.5,0,7);x.fill()}
+  if(u.hp<u.max)hp(u.x,u.y-r-5,14,u.hp/u.max)}
+ fx.forEach(f=>{x.globalAlpha=Math.min(1,f.t*6);if(f.x1!==undefined){x.strokeStyle=f.c;x.lineWidth=1.5;x.beginPath();x.moveTo(f.x1,f.y1);x.lineTo(f.x2,f.y2);x.stroke()}else{x.fillStyle=f.c;x.beginPath();x.arc(f.x,f.y,f.s===2?9*(1-f.t/.4)+3:3,0,7);x.fill()}x.globalAlpha=1});
+ if(drag&&drag.box){x.strokeStyle='#fff';x.lineWidth=1;x.setLineDash([4,3]);x.strokeRect(drag.x0,drag.y0,drag.x1-drag.x0,drag.y1-drag.y0);x.setLineDash([])}
+ const box=(a,b,c)=>{x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.textAlign='center';x.font='800 30px Archivo,system-ui';x.fillText(a,W/2,H/2-30);x.font='15px system-ui';x.fillText(b,W/2,H/2);if(c){x.fillStyle='#ffd60a';x.font='bold 15px system-ui';x.fillText(c,W/2,H/2+30)}};
+ if(state==='title')box('Kingdom Clash','You are Blue. Destroy the Red castle.','Tap here to start');
+ else if(state==='win')box('Victory! 🏆',`You won in ${fmt(time)}`,'Tap to play again');else if(state==='lose')box('Defeat',`Your castle fell after ${fmt(time)}`,'Tap to try again');else if(state==='pause')box('Paused','','Tap ⏸ to carry on');
+ else if(msgT>0){x.globalAlpha=Math.min(1,msgT);x.fillStyle='rgba(0,0,0,.55)';x.fillRect(40,H/2-16,W-80,30);x.fillStyle='#ffd60a';x.font='bold 15px system-ui';x.textAlign='center';x.fillText(msg,W/2,H/2+5);x.globalAlpha=1}
+ if(state==='play'||state==='pause')hud()}
+function hp(cx,cy,w,f){x.fillStyle='rgba(0,0,0,.55)';x.fillRect(cx-w/2,cy,w,3);x.fillStyle=f>.5?'#4ade80':f>.25?'#facc15':'#ef4444';x.fillRect(cx-w/2,cy,w*Math.max(0,f),3)}
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function hud(){const b=base(0);$('#hud').textContent=`💰 ${gold[0]} · 👥 ${pop(0)}/${CAP} · ${fmt(time)}${sel.size?` · ${sel.size} selected`:''}`;
+ $$('[data-tr]').forEach(bt=>bt.disabled=gold[0]<ST[bt.dataset.tr].cost||pop(0)>=CAP||b.q.length>=5);$('#tw').disabled=gold[0]<150;$('#tw').classList.toggle('on',place);
+ $('#upl').textContent=lvl[0]>=3?'Max level':`Attack +20% · ${UPC[lvl[0]]}`;$('#up').disabled=lvl[0]>=3||gold[0]<UPC[lvl[0]]}
+/* ---------- input ---------- */
+let drag=null,rally=null;
+cv.c.addEventListener('pointerdown',e=>{if(state!=='play'){if(state==='title'||state==='win'||state==='lose'){init();state='play'}return}const p=cv.pos(e);drag={x0:p.x,y0:p.y,x1:p.x,y1:p.y,box:false};try{cv.c.setPointerCapture(e.pointerId)}catch(_){}});
+cv.c.addEventListener('pointermove',e=>{if(!drag)return;const p=cv.pos(e);drag.x1=p.x;drag.y1=p.y;if(Math.hypot(p.x-drag.x0,p.y-drag.y0)>10&&!place)drag.box=true});
+cv.c.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(state!=='play')return;
+ if(d.box){const [a,b]=[Math.min(d.x0,d.x1),Math.max(d.x0,d.x1)],[c,f]=[Math.min(d.y0,d.y1),Math.max(d.y0,d.y1)];const inR=U.filter(u=>u.side===0&&u.x>=a&&u.x<=b&&u.y>=c&&u.y<=f),army=inR.filter(u=>u.k!=='worker');sel=new Set(army.length?army:inR);G.beep(700,.03);return}
+ const p={x:d.x1,y:d.y1};
+ if(place){if(tower(0,p.x,p.y)){place=false;G.beep(500,.1)}else{msg=gold[0]<150?'Not enough gold':'Build towers in your half, away from mines';msgT=1.6;G.beep(150,.1)}return}
+ const near=(o,r)=>Math.hypot(o.x-p.x,o.y-p.y)<=r;
+ const mineU=U.filter(u=>u.side===0&&near(u,ST[u.k].r+9)).sort((a,b)=>d2(a,p)-d2(b,p))[0];
+ const foe=enemies(0).filter(o=>near(o,(o.r||ST[o.k].r)+9)).sort((a,b)=>d2(a,p)-d2(b,p))[0];
+ const mn=M.find(m=>m.g>0&&near(m,18));
+ if(foe&&sel.size){sel.forEach(u=>{u.tg=foe;u.st='attack';u.mine=null;u.am=null});G.beep(400,.05);return}
+ if(mineU&&!(mn&&sel.size)){if(sel.size===1&&sel.has(mineU)){sel=new Set(U.filter(u=>u.side===0&&u.k===mineU.k))}else sel=new Set([mineU]);G.beep(700,.03);return}
+ if(!sel.size){if(near(base(0),26)){msg='Train units with the buttons below';msgT=1.5}else{rally={x:p.x,y:p.y};msg='Rally point set: new soldiers will go here';msgT=1.5}return}
+ if(mn){const ws=[...sel].filter(u=>u.k==='worker');ws.forEach(u=>{u.st='gather';u.mine=mn;u.ph=u.carry?'toBase':'toMine';u.tg=null});const rest=[...sel].filter(u=>u.k!=='worker');if(rest.length)order(rest,p.x,p.y,'move');G.beep(600,.05);return}
+ order(sel,p.x,p.y,'move');fx.push({x:p.x,y:p.y,t:.25,c:'#fff',s:1});G.beep(600,.04)});
+cv.c.addEventListener('pointercancel',()=>drag=null);
+$$('[data-tr]').forEach(b=>b.onclick=()=>{if(state==='play'&&train(0,b.dataset.tr))G.beep(800,.05)});
+$('#tw').onclick=()=>{if(state!=='play')return;place=!place;if(place){msg='Tap a spot in your half to build';msgT=2}};
+$('#up').onclick=()=>{if(state==='play'&&upgrade(0)){G.beep(1000,.15,'triangle');msg=`Attack level ${lvl[0]}`;msgT=1.5}};
+$('#sa').onclick=()=>{sel=new Set(U.filter(u=>u.side===0&&u.k!=='worker'))};$('#sw').onclick=()=>{sel=new Set(U.filter(u=>u.side===0&&u.k==='worker'))};$('#ds').onclick=()=>{sel.clear();place=false};
+$('#atk').onclick=()=>{if(state!=='play')return;const army=U.filter(u=>u.side===0&&u.k!=='worker');if(!army.length){msg='Train some warriors or archers first';msgT=1.6;return}const eb=base(1);order(army,eb.x,eb.y+10,'amove');sel=new Set(army);G.beep(500,.2,'triangle')};
+$('#dfd').onclick=()=>{if(state!=='play')return;const army=U.filter(u=>u.side===0&&u.k!=='worker'),b=base(0);order(army,b.x,b.y-50,'amove');sel=new Set(army)};
+$('#sp').onclick=()=>{spd=spd===1?2:1;$('#sp').textContent=spd+'×'};$('#ps').onclick=()=>{if(state==='play')state='pause';else if(state==='pause')state='play'};
+$('#df').onchange=()=>{init();state='title';$('#hud').textContent=bestTxt()};
+addEventListener('blur',()=>{if(state==='play')state='pause'});
+G.muteBtn($('#mu'));init();function bestTxt(){const b=G.bestLow('kingdom_'+$('#df').value);return b?`Fastest win: ${fmt(b)}`:'No wins yet on this level'}$('#hud').textContent=bestTxt();window.KC={step:d=>step(d),get state(){return state},set state(v){state=v},init:()=>init(),gold:()=>gold,U:()=>U,B:()=>B,train:(s,k)=>train(s,k),order:(a,x,y,m)=>order(a,x,y,m),base:s=>base(s)};
+let tt=0;G.loop(dt=>{tt+=dt;for(let i=0;i<spd;i++)step(dt);draw(tt)});
+}
+</script>

@@ -1,0 +1,21 @@
+{"t":"Water Tracker","s":"Tap a glass each time you drink and watch the day fill up","acc":"#219ebc"}
+<style>.jar{position:relative;width:min(220px,60vw);height:280px;margin:0 auto;border:5px solid var(--acc);border-top:0;border-radius:0 0 40px 40px;overflow:hidden;background:var(--card)}
+.jar i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#8ecae6,#219ebc);transition:height .5s}.jar b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:800 34px/1.1 Archivo,system-ui;z-index:1}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:110px}.wk div{background:var(--acc);border-radius:4px 4px 0 0;position:relative;min-height:3px}.wk span{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:12px;color:var(--mut)}</style>
+<div class="cols"><div class="card" style="text-align:center"><div class="jar"><i id="fill"></i><b id="amt"></b></div>
+ <div class="row" style="justify-content:center"><button class="pri" id="add" style="min-height:60px;font-size:18px">+ 1 glass</button><button id="undo">Undo</button></div><p id="msg" style="font-weight:700"></p></div>
+<div><div class="card"><h2>Settings</h2><div class="g"><label>Daily goal (ml)<input id="goal" type="number" inputmode="numeric"></label><label>Glass size (ml)<input id="gl" type="number" inputmode="numeric"></label></div>
+ <p class="mut">A common target is about 2 litres a day, more in hot weather or when active. Ask your doctor if you have kidney or heart conditions.</p></div>
+ <div class="card"><h2>Last 7 days</h2><div class="wk" id="wk"></div><div style="height:22px"></div></div></div></div>
+<script>
+{
+let S=LS.get('water',{goal:2000,gl:250,days:{}});$('#goal').value=S.goal;$('#gl').value=S.gl;const T=()=>ymd(new Date());
+function draw(){const v=S.days[T()]||0,p=Math.min(100,v/S.goal*100);$('#fill').style.height=p+'%';$('#amt').innerHTML=`${(v/1000).toFixed(2)} L<span class=mut style="font-size:15px;display:block">of ${(S.goal/1000).toFixed(1)} L · ${Math.round(v/S.gl)} glasses</span>`;
+ $('#msg').textContent=v>=S.goal?'Goal reached today 🎉':`${Math.ceil((S.goal-v)/S.gl)} more glass(es) to go`;
+ const ds=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return d}),mx=Math.max(S.goal,...ds.map(d=>S.days[ymd(d)]||0));
+ $('#wk').innerHTML=ds.map(d=>{const x=S.days[ymd(d)]||0;return`<div style="height:${x/mx*100}%;opacity:${x>=S.goal?1:.55}" title="${x} ml"><span>${d.toLocaleDateString('en-GB',{weekday:'narrow'})}</span></div>`}).join('')}
+$('#add').onclick=()=>{S.days[T()]=(S.days[T()]||0)+S.gl;LS.set('water',S);draw()};$('#undo').onclick=()=>{S.days[T()]=Math.max(0,(S.days[T()]||0)-S.gl);LS.set('water',S);draw()};
+['goal','gl'].forEach(k=>$('#'+k).oninput=()=>{S[k]=Math.max(50,num($('#'+k).value));LS.set('water',S);draw()});
+const keys=Object.keys(S.days).sort();if(keys.length>60)keys.slice(0,keys.length-60).forEach(k=>delete S.days[k]);draw();
+}
+</script>

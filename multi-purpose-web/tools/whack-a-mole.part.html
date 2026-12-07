@@ -1,0 +1,23 @@
+{"t":"Whack-a-Mole","s":"Tap the moles before they hide. Golden moles are worth more, and don't hit the bombs","acc":"#8d5524"}
+<script src="game.js"></script>
+<style>#fld{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:420px;margin:10px auto;user-select:none;touch-action:manipulation}
+.hole{aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at 50% 70%,#3d2817 45%,#6b4423 46%,#8d5524 70%);position:relative;overflow:hidden;border:0;padding:0;min-height:0}
+.hole span{position:absolute;left:15%;right:15%;bottom:-80%;height:75%;border-radius:45% 45% 20% 20%;transition:bottom .12s;display:grid;place-items:center;font-size:clamp(28px,9vw,44px)}
+.hole.up span{bottom:12%}.hole span.m{background:#a0522d}.hole span.g{background:#ffd60a}.hole span.b{background:transparent}.hole.hit span{filter:brightness(1.6)}</style>
+<div class="row" style="margin-top:0;justify-content:space-between;max-width:420px;margin-inline:auto"><b id="sc" style="font-size:18px"></b><span><button class="pri" id="go">Start</button> <button id="mu"></button></span></div>
+<div id="fld"></div><p class="mut" style="text-align:center">30 seconds. Mole = 1 point, golden mole = 3, bomb = −5.</p>
+<script>
+{
+let score=0,left=0,on=false,timers=[],tick;
+$('#fld').innerHTML=Array.from({length:9},(_,i)=>`<button class=hole data-i="${i}" aria-label="Hole ${i+1}"><span></span></button>`).join('');const H=$$('.hole');
+function hud(){$('#sc').textContent=`Score ${score} · ${Math.ceil(left)}s · Best ${G.best('mole')}`}
+function pop(){if(!on)return;const free=H.filter(h=>!h.classList.contains('up'));if(free.length){const h=free[G.rnd(free.length)],r=Math.random(),k=r<.12?'g':r<.24?'b':'m',sp=h.firstChild;
+ sp.className=k;sp.textContent=k==='b'?'💣':k==='g'?'🌟':'🐹';h.classList.add('up');h.dataset.k=k;const stay=Math.max(450,1100-(30-left)*20);timers.push(setTimeout(()=>{h.classList.remove('up','hit')},stay))}
+ timers.push(setTimeout(pop,Math.max(280,750-(30-left)*15)))}
+$('#fld').addEventListener('pointerdown',e=>{const h=e.target.closest('.hole');if(!h||!on||!h.classList.contains('up')||h.classList.contains('hit'))return;const k=h.dataset.k;
+ score+=k==='g'?3:k==='b'?-5:1;h.classList.add('hit');G.beep(k==='b'?120:k==='g'?1200:800,.07,k==='b'?'sawtooth':'square');if(k==='b')G.vib(120);setTimeout(()=>h.classList.remove('up','hit'),120);hud()});
+function start(){score=0;left=30;on=true;timers.forEach(clearTimeout);timers=[];H.forEach(h=>h.classList.remove('up','hit'));hud();pop();const t0=Date.now();clearInterval(tick);
+ tick=setInterval(()=>{left=30-(Date.now()-t0)/1000;if(left<=0){left=0;on=false;clearInterval(tick);timers.forEach(clearTimeout);H.forEach(h=>h.classList.remove('up'));G.best('mole',score);G.beep(660,.3,'triangle');$('#go').textContent='Play again'}hud()},200)}
+$('#go').onclick=start;G.muteBtn($('#mu'));hud();
+}
+</script>

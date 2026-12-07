@@ -1,0 +1,33 @@
+{"t":"Semester Manager","s":"Your semester at a glance: today's classes, deadlines, exams, attendance and study time","acc":"#1b263b"}
+<div id="kitStatus"></div>
+<div class="card res"><div class="mut" id="hi"></div><div class="big" id="head" style="font-size:clamp(26px,6vw,40px)"></div><div class="mut" id="sub"></div></div>
+<div class="cols">
+ <div class="card"><h2>📅 Today's classes</h2><div class="list" id="cls"></div><button data-go="class-timetable">Open timetable</button></div>
+ <div class="card"><h2>📝 Due in the next 7 days</h2><div class="list" id="due"></div><button data-go="assignment-tracker">Open assignments</button></div>
+ <div class="card"><h2>🎓 Upcoming exams</h2><div class="list" id="ex"></div><button data-go="exam-countdown">Open exams</button></div>
+ <div class="card"><h2>✅ Attendance</h2><div class="list" id="att"></div><button data-go="attendance-tracker">Open attendance</button></div>
+ <div class="card"><h2>⏱ Study this week</h2><div id="st"></div><button data-go="study-log">Open study log</button></div>
+ <div class="card"><h2>Quick links</h2><div class="row" style="margin-top:0"><button data-go="e-teacher">E-Teacher</button><button data-go="study-notes">Study Notes</button><button data-go="formula-library">Formulas</button><button data-go="grade-needed">Grade Needed</button><button data-go="cgpa">GPA & CGPA</button><button data-go="flashcards">Flashcards</button><button data-go="focus-timer">Focus Timer</button></div></div>
+</div>
+<script>
+{
+const go=id=>{try{window.parent.location.hash=id}catch(e){location.href=id+'.html'}};document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+const mins=t=>{const[h,m]=String(t).split(':').map(Number);return h*60+m},hm=m=>m>=60?`${Math.floor(m/60)}h ${m%60?m%60+'m':''}`.trim():`${m}m`;
+(async()=>{const[tt,as,ex,at,sl]=await Promise.all(['timetable','assignments','exams','attendance','studylog'].map(k=>cloud(k,null)));
+ const T=tt.data||{c:[]},A=as.data||{a:[]},E=ex.data||{e:[]},AT=at.data||{min:80,s:[]},SL=sl.data||{l:[]};const now=new Date(),nm=now.getHours()*60+now.getMinutes(),d=(now.getDay()+6)%7;
+ const today=T.c.filter(c=>c.d===d).sort((a,b)=>a.s<b.s?-1:1);
+ $('#cls').innerHTML=today.map(c=>{const on=mins(c.s)<=nm&&nm<mins(c.e),past=mins(c.e)<=nm;return`<div style="${past?'opacity:.5':''}"><b style="min-width:6em">${c.s}–${c.e}</b><span class=grow>${esc(c.su)}${on?' <span class=up>· now</span>':''}<br><span class=mut>${esc(c.rm||'')}</span></span></div>`}).join('')||'<p class=mut>No classes today.</p>';
+ const wk=Date.now()+7*864e5,due=A.a.filter(a=>!a.done).map(a=>({...a,t:new Date(a.du+'T'+(a.dt||'23:59'))})).filter(a=>a.t<=wk).sort((a,b)=>a.t-b.t);
+ $('#due').innerHTML=due.map(a=>{const h=(a.t-Date.now())/36e5;return`<div><span class=grow><b>${esc(a.ti)}</b><br><span class=mut>${esc(a.su||'')}</span></span><b class="${h<48?'dn':''}">${h<0?'Overdue':h<24?Math.max(1,Math.round(h))+' h':Math.ceil(h/24)+' days'}</b></div>`}).join('')||'<p class=mut>Nothing due this week 🎉</p>';
+ const up=E.e.map(e=>({...e,t:new Date(e.dd+'T'+(e.tt||'09:00'))})).filter(e=>e.t>now).sort((a,b)=>a.t-b.t);
+ $('#ex').innerHTML=up.slice(0,4).map(e=>`<div><b style="min-width:3.5em;font-size:22px" class="${(e.t-now)/864e5<=7?'dn':''}">${Math.ceil((e.t-now)/864e5)}d</b><span class=grow>${esc(e.su)}<br><span class=mut>${e.t.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></span></div>`).join('')||'<p class=mut>No upcoming exams added.</p>';
+ const low=AT.s.map(s=>({...s,pc:s.p+s.a?s.p/(s.p+s.a)*100:100})).sort((a,b)=>a.pc-b.pc);
+ $('#att').innerHTML=low.slice(0,5).map(s=>`<div><span class=grow>${esc(s.n)}</span><b class="${s.pc<AT.min?'dn':'up'}">${s.p+s.a?s.pc.toFixed(0)+'%':'—'}</b></div>`).join('')||'<p class=mut>No subjects tracked yet.</p>';
+ const ws=new Date();ws.setHours(0,0,0,0);ws.setDate(ws.getDate()-((ws.getDay()+6)%7));const wsS=ymd(ws),mine=SL.l.filter(x=>x.d>=wsS),tot=mine.reduce((a,x)=>a+x.m,0),by={};mine.forEach(x=>by[x.s]=(by[x.s]||0)+x.m);
+ $('#st').innerHTML=`<div class=big style="font-size:40px">${hm(tot)}</div><div class=mut>${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([s,m])=>`${esc(s)} ${hm(m)}`).join(' · ')||'Nothing logged since Monday.'}</div>`;
+ const g=now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening';$('#hi').textContent=`${g} · ${now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}`;
+ const cur=today.find(c=>mins(c.s)<=nm&&nm<mins(c.e)),nx=today.find(c=>mins(c.s)>nm),over=A.a.filter(a=>!a.done&&new Date(a.du+'T'+(a.dt||'23:59'))<now).length,warn=low.filter(s=>s.p+s.a&&s.pc<AT.min).length;
+ $('#head').textContent=cur?`In class: ${cur.su}`:nx?`Next: ${nx.su} at ${nx.s}`:due.length?`${due.length} thing(s) due this week`:'All clear for today';
+ $('#sub').textContent=[over?`${over} overdue assignment(s)`:'',warn?`${warn} subject(s) below ${AT.min}% attendance`:'',up[0]?`next exam in ${Math.ceil((up[0].t-now)/864e5)} days`:''].filter(Boolean).join(' · ')||'Add your timetable, assignments and exams to fill this page.'})();
+}
+</script>

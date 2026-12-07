@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MULTI-PURPOSE Web</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a well-kept toolbox: everything in its slot, labelled, ready
+   IDEA: a workshop pegboard where each tool hangs in its own coloured outline
+   PICTURE: the pegboard grid of eight tool tiles, each in that app's own colours
+   COLOUR and TYPE: pegboard white with a dot pattern, black type, each tile its app's colour; Archivo wide
+   LAYOUT: big title band, grouped tile wall, then the tool view with a sticky switcher bar */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#141414);--ink:light-dark(#121212,#f0efea);--mut:light-dark(#62615c,#a3a29b);--dot:light-dark(#d9d7cf,#2a2a28);--bar:light-dark(#fff,#1c1c1b);--line:light-dark(#e2e0d8,#2e2e2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#home{min-height:100%;background-image:radial-gradient(var(--dot) 2.2px,transparent 2.6px);background-size:26px 26px}
+.hero{padding:clamp(28px,5vw,56px) max(5vw,16px) 10px;max-width:1240px;margin:auto}
+h1{margin:0;font:800 clamp(40px,8vw,84px)/.95 Archivo,system-ui,sans-serif;font-stretch:118%;letter-spacing:-.02em}
+h1 span{display:block;font-stretch:100%;font-weight:500;font-size:.42em;letter-spacing:0;margin-top:10px;color:var(--mut);line-height:1.3}
+.hero p{max-width:60ch;margin:14px 0 0;font-size:17px}
+</style>
+<div id="home">
+<section class="hero"><h1>MULTI-PURPOSE<br>Web<span>Everyday tools in one place · by SSXDE_Dler</span></h1>
+ <p>102 tools and games for students, fun, money, shopping, health and daily life. They work on your phone and PC, and your saved data stays private to you.</p></section>
+
+<style>
+.wall{max-width:1240px;margin:auto;padding:10px max(5vw,16px) 30px}
+.wall h2{font:800 22px/1.2 Archivo,system-ui,sans-serif;font-stretch:112%;margin:26px 0 12px;display:flex;align-items:center;gap:12px}
+.wall h2::after{content:"";flex:1;height:3px;background:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:170px;padding:18px;border-radius:14px;text-decoration:none;color:var(--fg);background:var(--c);
+ box-shadow:0 2px 0 rgba(0,0,0,.18),0 14px 28px rgba(0,0,0,.14);transition:transform .15s}
+.tile:hover,.tile:focus-visible{transform:translateY(-3px)}.tile:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.tile::before{content:"";position:absolute;top:10px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bg);box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}
+.tile .mono{display:block;opacity:1;font:800 44px/1 Archivo,system-ui,sans-serif;font-stretch:120%;margin-top:10px;letter-spacing:-.02em}
+.search{position:sticky;top:0;z-index:2;padding:10px 0;background:var(--bg)}.search input{width:100%;max-width:520px;font:17px Archivo,system-ui,sans-serif;padding:12px 14px;min-height:48px;border-radius:10px;border:2px solid var(--ink);background:var(--bar);color:var(--ink)}
+.tile b{display:block;font:800 24px/1.1 Archivo,system-ui,sans-serif;font-stretch:110%;margin-top:14px}
+.tile span{display:block;font-size:15px;opacity:.88;margin-top:4px}
+.pc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.pc div{background:var(--bar);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.pc b{display:block}.pc span{color:var(--mut);font-size:14px}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{min-height:150px;padding:14px 12px}.tile b{font-size:18px}.tile span:not(.mono){font-size:13px}.tile .mono{font-size:34px}}
+footer{max-width:1240px;margin:auto;padding:10px max(5vw,16px) 40px;color:var(--mut);font-size:14px}
+</style>
+<main class="wall" id="wall"></main>
+<footer>Saved data: Study Notes, Timetable, Assignments, Exams, Attendance, Study Log, Notes, Checklist, Shopping List, Expenses, Group Expenses, Flashcards, Habits, Car Log and Dates save to your Claude account (private to you). The other tools remember your last inputs in this browser.</footer>
+</div>
+
+<style>
+#view{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.bar{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--bar);border-bottom:1px solid var(--line);flex:none}
+.homeb{flex:none;display:flex;align-items:center;gap:6px;font:800 15px Archivo,system-ui,sans-serif;font-stretch:115%;color:var(--ink);text-decoration:none;padding:8px 10px;min-height:44px;border-radius:8px}
+.homeb:hover{background:var(--bg)}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;min-height:40px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px;border:1px solid var(--line)}
+.tabs a i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.tabs a.on{background:var(--c);color:var(--fg);border-color:var(--c)}.tabs a.on i{background:var(--fg)}
+.tabs a:focus-visible,.homeb:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.frames{position:relative;flex:1}.frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+@media(max-width:600px){.homeb b{display:none}}
+</style>
+<div id="view" hidden><div class="bar"><a class="homeb" href="#" aria-label="All tools"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="currentColor"><rect x="1" y="1" width="9" height="9" rx="2"/><rect x="12" y="1" width="9" height="9" rx="2"/><rect x="1" y="12" width="9" height="9" rx="2"/><rect x="12" y="12" width="9" height="9" rx="2"/></g></svg><b>MULTI-PURPOSE Web</b></a>
+ <nav class="tabs" id="tabs" aria-label="Tools"></nav></div><div class="frames" id="frames"><div class="load" id="load">Loading…</div></div></div>
+
+<script>
+{
+const TOOLS=[
+ ['semester-manager','Semester Manager','Sm','Today\'s classes, deadlines, exams and attendance at a glance','Students','#1b263b','#fff'],
+ ['e-teacher','E-Teacher','Et','AI tutor: explains, solves step by step, quizzes and checks your work','Students','#5a189a','#fff'],
+ ['study-notes','Study Notes','Sn','Lecture notes with maths, highlights and AI summaries','Students','#0f4c5c','#fff'],
+ ['formula-library','Formula Library','Fl','University formulas by subject, with explanations','Students','#264653','#fff'],
+ ['class-timetable','Class Timetable','Tt','Weekly classes with what\'s on now and next','Students','#4361ee','#fff'],
+ ['assignment-tracker','Assignments','As','Homework and projects sorted by due date','Students','#f72585','#fff'],
+ ['exam-countdown','Exam Countdown','Ec','Every exam counted down','Students','#7209b7','#fff'],
+ ['attendance-tracker','Attendance','At','Attendance % and how many classes you can still miss','Students','#2b9348','#fff'],
+ ['study-log','Study Log','Lg','Hours studied per subject each week','Students','#3a0ca3','#fff'],
+ ['grade-needed','Grade Needed','Gn','The final-exam score you need for your target grade','Students','#f3722c','#fff'],
+ ['scientific-calculator','Scientific Calculator','Sc','Trig, logs, powers, factorials, DEG/RAD','Students','#343a40','#fff'],
+ ['graph-plotter','Graph Plotter','Gr','Plot y = f(x), zoom and read points','Students','#e63946','#fff'],
+ ['equation-solver','Equation Solver','Eq','Linear, quadratic and simultaneous equations','Students','#0077b6','#fff'],
+ ['fraction-calculator','Fractions','Fr','Fraction and mixed-number calculator','Students','#d62828','#fff'],
+ ['statistics','Statistics','Σ','Mean, median, SD, quartiles and outliers','Students','#3d405b','#fff'],
+ ['number-tools','Number Tools','Nt','Primes, factors, HCF/LCM, nPr and nCr','Students','#6a040f','#fff'],
+ ['number-bases','Number Bases','Nb','Binary, octal, hex and Roman numerals','Students','#2b2d42','#fff'],
+ ['geometry','Geometry','Ge','Area, perimeter, volume and surface area','Students','#2a9d8f','#fff'],
+ ['coordinate-geometry','Coordinate Geometry','Cd','Distance, midpoint, gradient, line equation','Students','#e76f51','#fff'],
+ ['periodic-table','Periodic Table','Pt','All 118 elements, searchable','Students','#1d3557','#fff'],
+ ['molar-mass','Molar Mass','Mr','Molar mass, % composition and mole conversions','Students','#0a9396','#fff'],
+ ['citation-generator','Citations','Ci','APA 7, MLA 9 and Harvard references','Students','#7b2cbf','#fff'],
+ ['presentation-timer','Presentation Timer','Pt','Big colour countdown for talks and viva','Students','#386641','#fff'],
+ ['loan-lens','Loan Lens','Ll','Car and house loans: the real rate, total interest, extra payments','Money','#ffe600','#141414'],
+ ['budget-planner','Budget Planner','Bp','Split your pay into needs, wants and savings','Money','#6d597a','#fff'],
+ ['expense-tracker','Expense Tracker','Ex','Where your money goes each month','Money','#bc4749','#fff'],
+ ['savings-planner','Savings Planner','Sp','Monthly amount for a goal, and how savings grow','Money','#2a9d8f','#fff'],
+ ['debt-payoff','Debt Payoff','Dp','Clear cards and loans faster, see what it saves','Money','#9d0208','#fff'],
+ ['group-expenses','Group Expenses','Ge','Trips and outings: who owes whom','Money','#00b4d8','#03222b'],
+ ['percent-discount','Percent & Discount','%','Stacked discounts, % of, % change','Money','#e4572e','#fff'],
+ ['overtime','Overtime Pay','Ot','Overtime at Employment Act 1955 rates','Money','#023e8a','#fff'],
+ ['gold-value','Gold Value','Au','What your 916 or 999 gold is worth','Money','#b08900','#fff'],
+ ['money-changer','Money Changer','Fx','Convert ringgit with the rate you were quoted','Money','#2d6a4f','#fff'],
+ ['cheque-words','Amount in Words','Aw','Ringgit in words for cheques, English and BM','Money','#386641','#fff'],
+ ['makan-split','Makan Split','Ms','Split the restaurant bill: service charge, SST, 5-sen rounding','Everyday','#1f6b52','#fff'],
+ ['mana-murah','Mana Murah?','Mm','Which pack is really cheaper per kg, litre or piece','Everyday','#ffd400','#111'],
+ ['shopping-list','Shopping List','Sl','Groceries with prices, running total and budget','Everyday','#e76f51','#fff'],
+ ['checklist','Checklist','Cl','To-do lists you tick off','Everyday','#3d5a80','#fff'],
+ ['notes','Notes','No','Quick notes on phone and PC','Everyday','#f4a261','#111'],
+ ['dates','Dates','Dt','Birthdays and anniversaries counted down','Everyday','#d7263d','#fff'],
+ ['car-log','Car Log','Cg','Fuel economy, petrol spending, service reminders','Everyday','#00704a','#fff'],
+ ['trip-cost','Trip Cost','Tc','Petrol, tolls and parking, split per person','Everyday','#0f7173','#fff'],
+ ['parking-reminder','Parking Reminder','Pk','Where you parked and time left','Everyday','#3a86ff','#fff'],
+ ['power-cost','Power Cost','Pw','What each appliance adds to your electric bill','Everyday','#f4a259','#111'],
+ ['recipe-scaler','Recipe Scaler','Rs','Change how many people a recipe serves','Everyday','#bc6c25','#fff'],
+ ['kitchen-converter','Kitchen Converter','Kc','Cups, spoons and grams, oven temperatures','Everyday','#c1121f','#fff'],
+ ['bmi','BMI Calculator','Bm','Body Mass Index with Malaysian (Asian) cut-offs','Health','#1b998b','#fff'],
+ ['water-tracker','Water Tracker','Wa','Tap a glass each time you drink','Health','#219ebc','#fff'],
+ ['sleep-calculator','Sleep Calculator','Zz','Best times to sleep and wake up','Health','#3c096c','#fff'],
+ ['sleep-sounds','Sleep Sounds','Ss','White, pink and brown noise, rain, waves','Health','#1d3557','#fff'],
+ ['breathing','Breathing','Br','Guided breathing to calm down or sleep','Health','#2a9d8f','#fff'],
+ ['workout-timer','Workout Timer','Wt','HIIT and Tabata intervals with beeps','Health','#d00000','#fff'],
+ ['pace-calculator','Running Pace','Rp','Pace, speed and race finish times','Health','#f77f00','#fff'],
+ ['habit-tracker','Habit Tracker','Ht','Daily habits and streaks','Health','#6a4c93','#fff'],
+ ['due-date','Pregnancy Due Date','Pd','Estimated due date and weeks along','Health','#e07a9b','#fff'],
+ ['stopwatch-timer','Stopwatch & Timer','St','Stopwatch with laps and a beeping countdown','Time','#d1495b','#fff'],
+ ['focus-timer','Focus Timer','Ft','Pomodoro focus blocks with breaks','Time','#e2582b','#fff'],
+ ['world-clock','World Clock','Wc','Live world times and a meeting-time converter','Time','#264653','#fff'],
+ ['date-calculator','Date Calculator','Dc','Exact age, days between dates, working days','Time','#7a3fb8','#fff'],
+ ['cgpa','GPA & CGPA','Gp','Semester GPA and overall CGPA','Students','#1d3557','#fff'],
+ ['flashcards','Flashcards','Fc','Make your own cards and study them','Students','#06d6a0','#03261b'],
+ ['kancil-quest','Kancil Quest','Kq','Platform adventure: run, jump, stomp, reach the flag','Games','#e85d04','#fff'],
+ ['kingdom-clash','Kingdom Clash','Kc','Strategy battle: mine gold, train an army, take the castle','Games','#1d4ed8','#fff'],
+ ['snake','Snake','Sn','Eat, grow and don’t bite yourself','Games','#2b9348','#fff'],
+ ['sky-hopper','Sky Hopper','Sh','Tap to flap through the gaps','Games','#219ebc','#fff'],
+ ['block-drop','Block Drop','Bd','Falling blocks: clear full lines','Games','#7209b7','#fff'],
+ ['game-2048','2048','2k','Slide and merge tiles to reach 2048','Games','#edc22e','#3a2f00'],
+ ['brick-breaker','Brick Breaker','Bb','Bounce the ball, smash the bricks','Games','#f77f00','#fff'],
+ ['endless-runner','Endless Runner','Er','Jump and duck, it keeps getting faster','Games','#606c38','#fff'],
+ ['tile-tap','Tile Tap','Tp','Tap the dark tiles to play a tune','Games','#111111','#fff'],
+ ['pong','Pong','Po','Paddle tennis vs computer or a friend','Games','#4cc9f0','#03222b'],
+ ['whack-a-mole','Whack-a-Mole','Wm','Tap the moles, dodge the bombs','Games','#8d5524','#fff'],
+ ['sudoku','Sudoku','Su','Endless new puzzles, 3 levels, notes and hints','Games','#1d3557','#fff'],
+ ['minesweeper','Minesweeper','Mi','Clear the field without hitting a mine','Games','#6c757d','#fff'],
+ ['five-letters','Five Letters','5L','Guess the 5-letter word in 6 tries','Games','#538d4e','#fff'],
+ ['word-search','Word Search','Ws','Find hidden words: animals, food, states…','Games','#2a9d8f','#fff'],
+ ['sliding-puzzle','Sliding Puzzle','15','Slide the numbers back into order','Games','#e76f51','#fff'],
+ ['connect-four','Connect Four','C4','Four in a row vs computer or friend','Games','#1d4ed8','#fff'],
+ ['dots-and-boxes','Dots and Boxes','Db','Join dots, claim boxes','Games','#ff006e','#fff'],
+ ['simon','Simon','Si','Remember the colour pattern','Games','#3a86ff','#fff'],
+ ['reaction-test','Reaction Test','Rt','How fast are your reflexes?','Games','#06d6a0','#032b20'],
+ ['ai-trivia','Trivia Quiz','?','AI quiz on any topic, or built-in questions','Games','#ef476f','#fff'],
+ ['party-charades','Party Charades','Pc','Phone-on-forehead guessing game for groups','Games','#fb5607','#fff'],
+ ['iq-test','Quotient IQ Test','IQ','37-puzzle IQ estimate: matrices, series, verbal, rotation','Fun & play','#1d2bd8','#fff'],
+ ['pocket-studio','Pocket Studio','♫','Piano, drum pads, beat maker and loop recorder','Fun & play','#ff6b35','#1a0a00'],
+ ['times-tables','Times Tables','×','Multiplication game for kids (sifir)','Fun & play','#ff9f1c','#111'],
+ ['memory-game','Memory Game','Mg','Flip cards and find the pairs','Games','#7209b7','#fff'],
+ ['tic-tac-toe','Tic-Tac-Toe','Xo','Play a friend or the computer','Games','#118ab2','#fff'],
+ ['lucky-draw','Lucky Draw','Ld','Name wheel, teams, coin, dice, random numbers','Fun & play','#f2a900','#111'],
+ ['scoreboard','Scoreboard','Sb','Keep score for any game','Fun & play','#ef476f','#fff'],
+ ['metronome','Metronome','Mt','Keep time for music practice','Fun & play','#e63946','#fff'],
+ ['sketch-pad','Sketch Pad','Sk','Draw, sign or doodle with your finger','Fun & play','#fb5607','#fff'],
+ ['calculator','Calculator','Ca','Big-button calculator with history','Tools','#212529','#fff'],
+ ['quicklink','QuickLink','Ql','WhatsApp without saving numbers, QR maker and safe reader','Tools','#2342c8','#fff'],
+ ['tally-counter','Tally Counter','Tl','Count anything with big tap buttons','Tools','#0077b6','#fff'],
+ ['screen-light','Screen Light','Li','Soft light, night light or SOS signal','Tools','#ffb703','#111'],
+ ['image-shrinker','Image Shrinker','Is','Resize and compress photos','Tools','#8338ec','#fff'],
+ ['unit-converter','Unit Converter','Uc','Length, weight, area, volume, temperature and more','Tools','#0b6e99','#fff'],
+ ['text-tools','Text Tools','Tx','Word count, change case, clean up, find & replace','Tools','#5b5bd6','#fff'],
+ ['fancy-text','Fancy Text','Ft','Stylish letters for bios and captions','Tools','#9b5de5','#fff'],
+ ['password-generator','Password Generator','Pa','Strong random passwords and a strength checker','Tools','#3a7d44','#fff'],
+ ['colour-lab','Colour Lab','Co','Colour codes, palettes and contrast checker','Tools','#d6336c','#fff']
+].map(([id,n,m,d,g,c,fg])=>({id,n,m,d,g,c,fg}));
+const $=id=>document.getElementById(id);
+const tile=t=>`<a class=tile href="#${t.id}" data-q="${(t.n+' '+t.d).toLowerCase()}" style="--c:${t.c};--fg:${t.fg}"><div><span class=mono>${t.m}</span><b>${t.n}</b><span>${t.d}</span></div></a>`;
+const GROUPS=['Students','Games','Fun & play','Money','Everyday','Health','Time','Tools'];
+function wall(){const rec=(()=>{try{return JSON.parse(localStorage.getItem('mpw_recent'))||[]}catch(e){return[]}})().map(id=>TOOLS.find(t=>t.id===id)).filter(Boolean);
+ $('wall').innerHTML=`<div class=search><input id=q type=search placeholder="Search ${TOOLS.length} tools…" aria-label="Search tools"></div>`+(rec.length?`<section data-g><h2>Recent</h2><div class=tiles>${rec.map(tile).join('')}</div></section>`:'')+
+  GROUPS.map(g=>`<section data-g><h2>${g}</h2><div class=tiles>${TOOLS.filter(t=>t.g===g).map(tile).join('')}</div></section>`).join('')+`<p id=none class=mut hidden>No tool matches that search.</p>`;
+ $('q').oninput=()=>{const v=$('q').value.trim().toLowerCase();let any=0;document.querySelectorAll('#wall section').forEach(sec=>{let n=0;sec.querySelectorAll('.tile').forEach(a=>{const ok=!v||a.dataset.q.includes(v);a.hidden=!ok;if(ok)n++});
+  const isPc=!sec.querySelector('.tile');sec.hidden=v?(isPc||!n||sec.querySelector('h2').textContent==='Recent'):false;any+=n});$('none').hidden=!v||any>0}}
+wall();
+$('tabs').innerHTML=TOOLS.map(t=>`<a href="#${t.id}" data-id="${t.id}" style="--c:${t.c};--fg:${t.fg}"><i></i>${t.n}</a>`).join('');
+const frames={};
+function route(){const id=location.hash.slice(1),t=TOOLS.find(x=>x.id===id);
+ if(!t){$('view').hidden=true;$('home').hidden=false;wall();document.title='MULTI-PURPOSE Web';return}
+ $('home').hidden=true;$('view').hidden=false;document.title=t.n+' · MULTI-PURPOSE Web';
+ try{const r=(JSON.parse(localStorage.getItem('mpw_recent'))||[]).filter(x=>x!==id);r.unshift(id);localStorage.setItem('mpw_recent',JSON.stringify(r.slice(0,4)))}catch(e){}
+ if(!frames[id]){const f=document.createElement('iframe');f.src='apps/'+id+'.html';f.title=t.n;f.allow='clipboard-write; fullscreen';
+  f.addEventListener('load',()=>{$('load').hidden=true});$('load').hidden=false;$('frames').appendChild(f);frames[id]=f}
+ Object.entries(frames).forEach(([k,f])=>f.hidden=k!==id);if(frames[id].contentDocument&&frames[id].contentDocument.readyState==='complete')$('load').hidden=true;
+ document.querySelectorAll('#tabs a').forEach(a=>{const on=a.dataset.id===id;a.classList.toggle('on',on);if(on)a.scrollIntoView({block:'nearest',inline:'center'})})}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body></html>

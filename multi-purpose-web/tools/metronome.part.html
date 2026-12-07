@@ -1,0 +1,21 @@
+{"t":"Metronome","s":"Keep time for music practice, with tap tempo and accents","acc":"#e63946"}
+<div class="card" style="text-align:center"><div class="big" id="bpm" style="font-size:clamp(64px,18vw,110px)"></div><div class="mut">beats per minute · <span id="name"></span></div>
+ <div id="dots" style="display:flex;gap:10px;justify-content:center;margin:16px 0"></div>
+ <input id="sl" type="range" min="30" max="240" aria-label="Tempo">
+ <div class="row" style="justify-content:center"><button id="m5">−5</button><button id="m1">−1</button><button class="pri" id="go" style="min-width:120px;min-height:56px;font-size:18px">Start</button><button id="p1">+1</button><button id="p5">+5</button></div>
+ <div class="row" style="justify-content:center"><label style="width:auto">Beats per bar<select id="bb" style="width:auto"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option></select></label><button id="tap" style="min-height:56px;min-width:120px">Tap tempo</button></div></div>
+<style>#dots i{width:22px;height:22px;border-radius:50%;background:var(--field);border:2px solid var(--line);transition:background .05s}#dots i.on{background:var(--acc);border-color:var(--acc)}#dots i.first{width:28px;height:28px}</style>
+<script>
+{
+let S=LS.get('metro',{bpm:100,bb:4}),ac=null,on=false,next=0,beat=0,timer,taps=[];$('#sl').value=S.bpm;$('#bb').value=S.bb;
+const NAMES=[[40,'Grave'],[60,'Largo'],[66,'Larghetto'],[76,'Adagio'],[108,'Andante'],[120,'Moderato'],[156,'Allegro'],[176,'Vivace'],[200,'Presto'],[999,'Prestissimo']];
+function ui(){$('#bpm').textContent=S.bpm;$('#sl').value=S.bpm;$('#name').textContent=NAMES.find(n=>S.bpm<n[0])[1];$('#dots').innerHTML=Array.from({length:S.bb},(_,i)=>`<i class="${i===0?'first':''}"></i>`).join('');LS.set('metro',S)}
+function set(v){S.bpm=Math.max(30,Math.min(240,Math.round(v)));ui()}
+function click(t,acc){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=acc?1500:1000;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.6:.35,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.start(t);o.stop(t+.06)}
+function sched(){while(next<ac.currentTime+.12){const b=beat%S.bb;click(next,b===0);const delay=(next-ac.currentTime)*1000;setTimeout(()=>{$$('#dots i').forEach((d,i)=>d.classList.toggle('on',i===b))},Math.max(0,delay));next+=60/S.bpm;beat++}}
+$('#go').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){return}if(on){on=false;clearInterval(timer);$('#go').textContent='Start';$$('#dots i').forEach(d=>d.classList.remove('on'));return}
+ on=true;beat=0;next=ac.currentTime+.05;timer=setInterval(sched,25);$('#go').textContent='Stop'};
+$('#sl').oninput=()=>set(+$('#sl').value);[['m5',-5],['m1',-1],['p1',1],['p5',5]].forEach(([id,d])=>$('#'+id).onclick=()=>set(S.bpm+d));$('#bb').onchange=()=>{S.bb=+$('#bb').value;ui()};
+$('#tap').onclick=()=>{const t=performance.now();taps=taps.filter(x=>t-x<3000);taps.push(t);if(taps.length>1){const iv=(taps[taps.length-1]-taps[0])/(taps.length-1);set(60000/iv)}};ui();
+}
+</script>

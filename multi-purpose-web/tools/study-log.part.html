@@ -1,0 +1,30 @@
+{"t":"Study Log","s":"Track how long you study each subject, with a weekly chart","acc":"#3a0ca3"}
+<div id="kitStatus"></div>
+<div class="cols"><div class="card"><h2>Log study time</h2><div class="g" style="align-items:end"><label>Subject<input id="su" list="subs" maxlength="40" placeholder="Biology"></label><datalist id="subs"></datalist><label>Date<input id="dd" type="date"></label></div>
+ <div class="row"><button data-m="15">+15 min</button><button data-m="30">+30 min</button><button data-m="60">+1 hour</button><input id="cm" type="number" inputmode="numeric" placeholder="min" style="width:90px"><button data-m="c">Add</button></div>
+ <h2 style="margin-top:16px">Or time a session</h2><div class="big" id="tm" style="font-size:44px">00:00:00</div><div class="row"><button class="pri" id="go">Start</button><button id="stop">Stop & save</button></div></div>
+<div class="card res"><div class="mut">This week</div><div class="big" id="wk"></div><div class="mut" id="wk2"></div><div id="bars" style="margin-top:12px"></div></div></div>
+<div class="card"><h2>Last 7 days</h2><div id="days" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:140px"></div><div style="height:22px"></div><div class="list" id="recent"></div></div>
+<style>#days div{background:var(--acc);border-radius:4px 4px 0 0;position:relative;min-height:2px}#days span{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:12px;color:var(--mut)}#days b{position:absolute;top:-18px;left:-6px;right:-6px;text-align:center;font-size:11px}
+.sb{display:grid;grid-template-columns:7em minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}.sb .t{height:14px;background:var(--field);border-radius:3px;overflow:hidden}.sb .t i{display:block;height:100%;background:var(--acc)}.sb b{text-align:right}</style>
+<script>
+{
+let S,save,t0=0,iv;$('#dd').value=ymd(new Date());
+const hm=m=>m>=60?`${Math.floor(m/60)}h ${m%60?m%60+'m':''}`.trim():`${m}m`;
+const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d};
+function render(){$('#subs').innerHTML=[...new Set(S.l.map(x=>x.s))].map(s=>`<option value="${esc(s)}">`).join('');const ws=ymd(weekStart()),wk=S.l.filter(x=>x.d>=ws),tot=wk.reduce((a,x)=>a+x.m,0),by={};wk.forEach(x=>by[x.s]=(by[x.s]||0)+x.m);
+ $('#wk').textContent=hm(tot);$('#wk2').textContent=`${Object.keys(by).length} subject(s) since Monday`;const mx=Math.max(1,...Object.values(by));
+ $('#bars').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([s,m])=>`<div class=sb><span>${esc(s)}</span><span class=t><i style="width:${m/mx*100}%"></i></span><b>${hm(m)}</b></div>`).join('')||'<p class=mut>Nothing logged this week yet.</p>';
+ const ds=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return ymd(d)}),dm=ds.map(d=>S.l.filter(x=>x.d===d).reduce((a,x)=>a+x.m,0)),dmx=Math.max(30,...dm);
+ $('#days').innerHTML=ds.map((d,i)=>`<div style="height:${dm[i]/dmx*100}%"><b>${dm[i]?hm(dm[i]):''}</b><span>${pdate(d).toLocaleDateString('en-GB',{weekday:'narrow'})}</span></div>`).join('');
+ $('#recent').innerHTML=S.l.slice(-8).reverse().map((x,i)=>`<div data-i="${S.l.length-1-i}"><span class=grow>${esc(x.s)} <span class=mut>· ${pdate(x.d).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></span><b>${hm(x.m)}</b><button data-x aria-label="Delete">✕</button></div>`).join('')}
+function add(m){const s=$('#su').value.trim()||'General';if(!(m>0))return;S.l.push({s,d:$('#dd').value||ymd(new Date()),m:Math.round(m)});if(S.l.length>3000)S.l=S.l.slice(-3000);save(S);render()}
+document.querySelector('.cols').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)add(b.dataset.m==='c'?num($('#cm').value):+b.dataset.m)});
+$('#recent').onclick=e=>{const r=e.target.closest('[data-i]');if(r&&e.target.closest('[data-x]')){S.l.splice(+r.dataset.i,1);save(S);render()}};
+const show=()=>{const s=Math.floor((Date.now()-t0)/1000);$('#tm').textContent=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
+$('#go').onclick=()=>{if(t0)return;t0=Date.now();LS.set('studyT0',t0);iv=setInterval(show,1000);$('#go').textContent='Running…'};
+$('#stop').onclick=()=>{if(!t0)return;clearInterval(iv);add((Date.now()-t0)/6e4);t0=0;LS.set('studyT0',0);$('#tm').textContent='00:00:00';$('#go').textContent='Start'};
+const r0=LS.get('studyT0',0);if(r0){t0=r0;iv=setInterval(show,1000);$('#go').textContent='Running…';show()}
+(async()=>{const c=await cloud('studylog',null);save=c.save;S=c.data||{l:[]};render()})();
+}
+</script>

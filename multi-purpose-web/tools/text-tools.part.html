@@ -1,0 +1,29 @@
+{"t":"Text Tools","s":"Count words, change case, clean up, sort and find & replace","acc":"#5b5bd6"}
+<div class="card"><textarea id="t" style="min-height:220px;font-family:Archivo,system-ui,sans-serif" placeholder="Paste or type text here"></textarea>
+ <div class="kv" id="st" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px"></div></div>
+<div class="card"><h2>Change</h2><div class="row" id="acts">
+ <button data-a="upper">UPPERCASE</button><button data-a="lower">lowercase</button><button data-a="title">Title Case</button><button data-a="sentence">Sentence case</button>
+ <button data-a="spaces">Remove extra spaces</button><button data-a="empty">Remove empty lines</button><button data-a="sort">Sort lines A–Z</button><button data-a="sortd">Sort Z–A</button>
+ <button data-a="dedupe">Remove duplicate lines</button><button data-a="reverse">Reverse lines</button><button data-a="number">Number lines</button><button data-a="join">Join lines</button></div>
+ <div class="g" style="margin-top:14px;align-items:end"><label>Find<input id="f"></label><label>Replace with<input id="r"></label>
+ <label style="color:var(--ink)"><input type="checkbox" id="cs"> Match case</label><button id="rep">Replace all</button></div>
+ <div class="row"><button class="pri" id="cp">Copy text</button><button id="undo" disabled>Undo</button><button id="clr">Clear</button><span class="mut" id="msg"></span></div></div>
+<script>
+{
+const t=$('#t');t.value=LS.get('text','');let hist=[];
+function stats(){const v=t.value,words=(v.match(/[\p{L}\p{N}'’-]+/gu)||[]).length,lines=v?v.split('\n').length:0,sent=(v.match(/[^.!?]+[.!?]+/g)||[]).length||(v.trim()?1:0);
+ $('#st').innerHTML=[['Words',words],['Characters',[...v].length],['No spaces',[...v.replace(/\s/g,'')].length],['Lines',lines],['Sentences',sent],['Reading time',Math.max(1,Math.round(words/230))+' min']]
+  .map(([k,x])=>`<div style="border:0"><span class=mut>${k}</span><div style="font:800 24px Archivo,system-ui">${typeof x==='number'?x.toLocaleString():x}</div></div>`).join('');LS.set('text',v)}
+function set(v,msg){hist.push(t.value);if(hist.length>30)hist.shift();t.value=v;$('#undo').disabled=false;$('#msg').textContent=msg||'';stats()}
+const lines=()=>t.value.split('\n');
+const A={upper:v=>v.toUpperCase(),lower:v=>v.toLowerCase(),title:v=>v.toLowerCase().replace(/(^|[\s\-(“"'])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()),
+ sentence:v=>v.toLowerCase().replace(/(^\s*\p{L}|[.!?]\s+\p{L})/gu,m=>m.toUpperCase()),spaces:v=>v.split('\n').map(l=>l.replace(/[ \t]+/g,' ').trim()).join('\n'),
+ empty:v=>v.split('\n').filter(l=>l.trim()).join('\n'),sort:v=>v.split('\n').sort((a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'})).join('\n'),
+ sortd:v=>v.split('\n').sort((a,b)=>b.localeCompare(a,undefined,{numeric:true,sensitivity:'base'})).join('\n'),dedupe:v=>[...new Set(v.split('\n'))].join('\n'),
+ reverse:v=>v.split('\n').reverse().join('\n'),number:v=>v.split('\n').map((l,i)=>`${i+1}. ${l}`).join('\n'),join:v=>v.split('\n').map(l=>l.trim()).filter(Boolean).join(' ')};
+$('#acts').onclick=e=>{const b=e.target.closest('[data-a]');if(b){const before=lines().length;set(A[b.dataset.a](t.value));if(b.dataset.a==='dedupe')$('#msg').textContent=`${before-lines().length} duplicate line(s) removed`}};
+$('#rep').onclick=()=>{const f=$('#f').value;if(!f)return;const re=new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$('#cs').checked?'g':'gi'),n=(t.value.match(re)||[]).length;set(t.value.replace(re,()=>$('#r').value),`${n} replaced`)};
+$('#undo').onclick=()=>{if(!hist.length)return;t.value=hist.pop();$('#undo').disabled=!hist.length;stats()};
+$('#clr').onclick=()=>set('');$('#cp').onclick=e=>copyText(t.value,e.currentTarget);t.oninput=stats;stats();
+}
+</script>
