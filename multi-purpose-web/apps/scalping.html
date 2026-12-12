@@ -192,6 +192,36 @@ footer b{color:#fff}
 .wr .nm span{display:block;font-size:12px;color:var(--mute)}
 @media(max-width:600px){.wr{grid-template-columns:96px minmax(0,1fr) 80px 52px}}
 </style>
+<section class="wrap cmp" id="est">
+<div class="card" aria-labelledby="eT">
+<h2 id="eT">Estimate your gain</h2>
+<p class="small" style="margin:0">Fill in your average odds per match and how often your picks win. Everything below updates as you type.</p>
+<div class="ef">
+<label>Average odds per match<input id="eO" inputmode="decimal" value="1.50"></label>
+<label>Win rate per match (%)<input id="eW" inputmode="decimal" value="77"></label>
+<label>Matches per bet slip<input id="eK" inputmode="numeric" value="2"></label>
+<label>Stake per bet slip (RM)<input id="eS" inputmode="decimal" value="10"></label>
+<label>Number of bet slips<input id="eN" inputmode="numeric" value="100"></label>
+</div>
+<div class="eb" id="eBig"></div>
+<div class="fm" id="eForm"></div>
+<h3 style="font-family:Archivo;font-size:18px;margin:16px 0 4px">Same odds and win rate, every slip size</h3>
+<div class="scroll"><table class="gt" id="eTab"></table></div>
+<p class="small" id="eNote"></p>
+</div>
+</section>
+<style>
+.ef{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.ef label{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.ef input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:0 10px;font-family:"JetBrains Mono",monospace}
+.eb{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.eb div{border-top:3px solid var(--gold);padding-top:8px}
+.eb b{display:block;font-family:Archivo;font-size:clamp(26px,5vw,36px);line-height:1.05}
+.eb span{font-size:13px;color:var(--mute)}
+.fm{margin-top:14px;background:var(--soft);border-radius:12px;padding:12px 14px;font-family:"JetBrains Mono",monospace;font-size:13.5px;line-height:1.8;overflow-x:auto}
+.fm i{font-style:normal;color:var(--mute);font-family:Inter,sans-serif}
+.gt tr.on td{background:color-mix(in srgb,var(--gold) 18%,transparent)}
+</style>
 <footer><div class="wrap"><b>Scalping calculator</b> · by SSXDE_Dler · Shows what past or planned slips pay under each split. It can't make picks win; only stake what you can afford to lose.</div></footer>
 
 <script>
@@ -336,6 +366,31 @@ function whatIf(){
 }
 $('wlRun').onclick=whatIf;
 $('wlNow').onclick=()=>{$('wl').value=S.picks.filter(p=>p.s==='Lost').length;whatIf()};
+
+function est(){
+  const g=(id,d)=>{const v=parseFloat($(id).value);return isFinite(v)?v:d};
+  const o=Math.max(1.01,g('eO',1.5)),w=Math.min(1,Math.max(0,g('eW',77)/100)),k=Math.max(1,Math.min(10,Math.round(g('eK',2)))),st=Math.max(0,g('eS',10)),N=Math.max(1,Math.min(5000,Math.round(g('eN',100))));
+  const lnC=(n,x)=>{let r=0;for(let i=1;i<=x;i++)r+=Math.log(n-x+i)-Math.log(i);return r};
+  const row=k=>{const P=w**k,O=o**k,ev=P*O-1,need=Math.floor(N/O)+1;let pp=0;
+    if(P>=1)pp=need<=N?1:0;else if(P>0)for(let x=need;x<=N;x++)pp+=Math.exp(lnC(N,x)+x*Math.log(P)+(N-x)*Math.log(1-P));
+    return {k,P,O,ev,exp:st*N*ev,pp:Math.min(1,pp),be:100/O}};
+  const r=row(k),pct=x=>(100*x).toFixed(1)+'%';
+  $('eBig').innerHTML=`<div><b class="${r.exp>=0?'pos':'neg'}">${rm(r.exp)}</b><span>expected gain over ${N} slips (${rm0(st*N)} staked)</span></div>
+<div><b>${pct(r.ev)}</b><span>average return on every RM staked</span></div>
+<div><b>${pct(r.P)}</b><span>chance one bet slip wins (odds ${r.O.toFixed(2)})</span></div>
+<div><b>${pct(r.pp)}</b><span>chance you finish ${N} slips in profit</span></div>`;
+  $('eForm').innerHTML=`<i>Slip odds</i> = odds<sup>matches</sup> = ${o.toFixed(2)}<sup>${k}</sup> = ${r.O.toFixed(3)}<br>
+<i>Slip win chance</i> = win rate<sup>matches</sup> = ${w.toFixed(3)}<sup>${k}</sup> = ${pct(r.P)}<br>
+<i>Gain per slip</i> = stake × (win chance × slip odds − 1) = ${st} × (${r.P.toFixed(4)} × ${r.O.toFixed(3)} − 1) = ${rm(st*r.ev)}<br>
+<i>Total gain</i> = gain per slip × slips = ${rm(st*r.ev)} × ${N} = ${rm(r.exp)}<br>
+<i>Break-even win rate</i> = 1 ÷ odds = 1 ÷ ${o.toFixed(2)} = ${(100/o).toFixed(1)}% per match<br>
+<i>Break-even odds</i> = 1 ÷ win rate = 1 ÷ ${w.toFixed(3)} = ${w?(1/w).toFixed(2):'—'}<br>
+<i>Edge</i> = win rate × odds = ${(w*o).toFixed(3)} ${w*o>1?'(above 1: profitable)':w*o<1?'(below 1: loses money)':'(exactly even)'}`;
+  $('eTab').innerHTML='<tr><th>Matches per slip</th><th style="text-align:right">Slip odds</th><th style="text-align:right">Slip wins</th><th style="text-align:right">Return</th><th style="text-align:right">Expected gain</th><th style="text-align:right">Chance in profit</th></tr>'+
+    [1,2,3,4,5].map(row).map(x=>`<tr class="${x.k===k?'on':''}"><td>${x.k===1?'1 (singles)':x.k}</td><td class="r">${x.O.toFixed(2)}</td><td class="r">${pct(x.P)}</td><td class="r ${x.ev>=0?'pos':'neg'}">${pct(x.ev)}</td><td class="r ${x.exp>=0?'pos':'neg'}">${rm(x.exp)}</td><td class="r">${pct(x.pp)}</td></tr>`).join('');
+  $('eNote').textContent=`Expected gain assumes your win rate holds and matches are independent. Over ${N} slips, real results swing around it; the last column is the exact chance of ending ahead.`;
+}
+['eO','eW','eK','eS','eN'].forEach(id=>$(id).addEventListener('input',est));est();
 render(true);
 $('wl').value=S.picks.filter(p=>p.s==='Lost').length;whatIf();
 }
