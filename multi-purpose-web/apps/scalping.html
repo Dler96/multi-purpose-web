@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scalping calculator</title>
+<meta name="claude:search" content="A bet-splitting calculator that takes a list of picks with odds and results and splits them into bet slips of one, two or more matches with a fixed stake per bet slip. It shows each bet slip's combined odds, return and profit, a conclusion with total staked, returns, net profit and return on stake, and compares singles, doubles, trebles and the full accumulator side by side. Gold-and-ink look with green and red result bars, similar to a parlay or accumulator splitter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#faf7ee,#14110a);--card:light-dark(#ffffff,#1d1910);--ink:light-dark(#1b1608,#f3ead2);--mute:light-dark(#6b604a,#b3a685);--line:light-dark(#e7dfc9,#3a321f);--gold:#d9a521;--won:#0b8a57;--lost:#d1403a;--pend:#8a7a52;--soft:light-dark(#f4eedd,#241f13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--lost);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.small{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--gold);color:#1b1608;padding:22px 0 24px}
+.top .wrap{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.top .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center}}
+.top h1{font-size:clamp(34px,6vw,52px);font-weight:800}
+.top p{margin:8px 0 0;max-width:52ch}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:end}
+.ctl label{display:grid;gap:3px;font-size:13px;font-weight:600}
+.ctl input,.ctl select{min-height:44px;width:120px;border-radius:10px;border:2px solid #1b1608;background:#fff6d8;color:#1b1608;padding:0 10px;font-family:"JetBrains Mono",monospace}
+.hero{background:#1b1608;color:#f6e3a8;border-radius:18px;padding:18px 20px}
+.hero .lbl{font-size:14px;color:#d9c48a}
+.hero b.big{display:block;font-family:Archivo;font-size:clamp(52px,10vw,80px);line-height:1;color:#fff}
+.strip{display:flex;gap:3px;margin:14px 0 8px;height:36px}
+.strip i{flex:1;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;color:#fff}
+.hs{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px}
+.hs b{font-family:"JetBrains Mono";color:#fff}
+</style>
+<header class="top">
+<div class="wrap">
+<div>
+<h1>Scalping calculator</h1>
+<p>Split your matches into bet slips, put the same stake on every bet slip, and see what each way of betting would pay.</p>
+<div class="ctl">
+<label>Matches per bet slip<select id="gs"></select></label>
+<label>Number of matches<input id="nt" inputmode="numeric"></label>
+<label>Stake per bet slip (RM)<input id="stake" inputmode="decimal" value="10"></label>
+</div>
+</div>
+<div class="hero" aria-live="polite">
+<span class="lbl" id="hLbl">Net profit</span>
+<b class="big mono" id="hNet">RM0.00</b>
+<div class="strip" id="strip"></div>
+<div class="hs" id="hs"></div>
+</div>
+</div>
+</header>
+
+<style>
+.main{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);padding-top:20px}
+@media(min-width:1000px){.main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-size:24px;margin-bottom:4px}
+.pk{display:grid;grid-template-columns:28px minmax(0,1fr) 84px 92px 36px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.pk input,.pk select{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--soft);padding:0 8px;width:100%}
+.pk .o{font-family:"JetBrains Mono",monospace}
+.pk{grid-template-columns:64px minmax(0,1fr) minmax(0,1.5fr) 36px!important}
+.chips{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;height:44px}
+.chips button{flex:1;border:0;background:var(--soft);cursor:pointer;font-weight:700;font-size:14px;color:var(--mute);padding:0}
+.chips button+button{border-left:1px solid var(--line)}
+.chips button[aria-pressed=true][data-st=Won]{background:var(--won);color:#fff}
+.chips button[aria-pressed=true][data-st=Lost]{background:var(--lost);color:#fff}
+.chips button[aria-pressed=true][data-st=Pending]{background:var(--pend);color:#fff}
+.chips button[aria-pressed=true][data-st=Void]{background:var(--ink);color:var(--bg)}
+.pk .n{font-size:14px;font-weight:600}
+.pk .x{width:36px;height:44px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+.gap{border-top:3px solid var(--gold)}
+.rng2{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.rng2 label{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.rng2 input{min-height:44px;width:120px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-family:"JetBrains Mono",monospace}
+.wlbox{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0 8px;padding:12px;border-radius:12px;background:var(--soft)}
+.wlbox label{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.wlbox input{min-height:44px;width:90px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-family:"JetBrains Mono",monospace}
+.wlbox .small{flex-basis:100%}
+
+.bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer}
+.btn.dk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+textarea{width:100%;min-height:140px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:10px;font-family:"JetBrains Mono",monospace;font-size:14px}
+</style>
+<main class="wrap main">
+<section class="card" aria-labelledby="pT">
+<h2 id="pT">Your matches</h2>
+<p class="small" style="margin:0">In betting-slip order. Type each match's odds and tap W, L, P or V for Won, Lost, Pending or Void. Gold lines mark where bet slips split. Randomize odds gives each match its own odds between the min and max, with the average you set. Defaults copy your Europa League slip: lowest 1.26, average 1.51, highest 1.92. Bet slips then multiply them. Starts with a sample 16-match slip; your list is remembered on this device.</p>
+<div class="wlbox">
+<label>Wins<input id="cW" inputmode="numeric"></label>
+<label>Losses<input id="cL" inputmode="numeric"></label>
+<button class="btn dk" id="cApply">Set for all matches</button>
+<span class="small" id="cInfo"></span>
+</div>
+<div class="wlbox"><span class="rng2"><label>Min odds per match<input id="rMin" inputmode="decimal" value="1.26"></label><label>Average odds<input id="rAvg" inputmode="decimal" value="1.51"></label><label>Max odds per match<input id="rMax" inputmode="decimal" value="1.92"></label><button class="btn dk" id="rnd">Randomize odds</button></span></div>
+<div id="picks"></div>
+<div class="bt">
+<button class="btn dk" id="add">Add match</button>
+
+<button class="btn" id="pasteBtn" aria-expanded="false">Paste a list</button>
+<button class="btn" id="clear">Clear all</button>
+<button class="btn" id="sample">Load sample</button>
+<button class="btn" id="allW">All Won</button>
+<button class="btn" id="allP">All Pending</button>
+</div>
+<div id="pasteBox" hidden style="margin-top:12px">
+<p class="small" style="margin:0 0 6px">One match per line: odds then result (W, L, P for pending, V for void). Example: <span class="mono">1.85 L</span></p>
+<textarea id="paste" aria-label="Paste picks"></textarea>
+<div class="bt"><button class="btn dk" id="pasteGo">Replace list with these</button></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="gT">
+<h2 id="gT">Bet slips</h2>
+<div class="scroll"><table class="gt" id="gt"></table></div>
+<div id="concl"></div>
+<button class="btn" id="copy" style="margin-top:12px">Copy result</button><span class="small" id="copied" aria-live="polite"></span>
+</section>
+</main>
+
+<style>
+.gt{width:100%;border-collapse:collapse;margin-top:8px}
+.gt th,.gt td{padding:8px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.gt th{font-size:12.5px;color:var(--mute);font-weight:500}
+.gt td.r{text-align:right;font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.gt .mul{display:block;font-size:12px;color:var(--mute);white-space:normal}
+.gt .legs{font-size:13.5px}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;color:#fff}
+.tag.Won{background:var(--won)}.tag.Lost{background:var(--lost)}.tag.Pending{background:var(--pend)}
+.pos{color:var(--won)}.neg{color:var(--lost)}
+.cc{margin-top:16px;border-top:3px solid var(--gold);padding-top:12px}
+.cc h3{font-family:Archivo;font-size:20px;margin:0 0 8px}
+.cl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;font-size:15px}
+.cl span:nth-child(even){font-family:"JetBrains Mono";text-align:right}
+.cl .tot{font-weight:700;font-size:17px}
+</style>
+
+<style>
+.cmp{margin-top:18px}
+.cr{display:grid;grid-template-columns:150px minmax(0,1fr) 96px 70px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.cr:hover{background:var(--soft)}
+.cr.on{box-shadow:inset 4px 0 0 var(--gold);padding-left:8px}
+.cr .nm b{display:block}
+.cr .nm span{font-size:12.5px;color:var(--mute)}
+.track{position:relative;height:16px;background:var(--soft);border-radius:8px}
+.track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--line)}
+.track i{position:absolute;top:0;bottom:0;border-radius:8px}
+.cr .v{text-align:right;font-family:"JetBrains Mono"}
+.best{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;background:var(--gold);color:#1b1608;border-radius:99px;padding:1px 8px}
+@media(max-width:600px){.cr{grid-template-columns:110px minmax(0,1fr) 84px;}.cr .roi{display:none}}
+footer{margin-top:28px;background:#1b1608;color:#d9c48a;padding:20px 0;font-size:14px}
+footer b{color:#fff}
+</style>
+<section class="wrap cmp">
+<div class="card" aria-labelledby="cT">
+<h2 id="cT">Every way to split this slip</h2>
+<p class="small" style="margin:0">Same matches, same stake per bet slip. Tap a row to use that split above. Leftover matches form a smaller last bet slip.</p>
+<div id="cmp"></div>
+</div>
+</section>
+<section class="wrap cmp">
+<div class="card" aria-labelledby="wT">
+<h2 id="wT">What if? Choose how many matches lose</h2>
+<p class="small" style="margin:0">Order decides which bet slips the losers land in. This shuffles the losers into random positions 10,000 times for each split and shows the average, the worst and the best result, and how often you end up in profit.</p>
+<div class="bt" style="align-items:end">
+<label class="small" style="display:grid;gap:3px">Losing matches<input id="wl" inputmode="numeric" style="min-height:44px;width:110px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:0 10px;font-family:'JetBrains Mono',monospace"></label>
+<button class="btn" id="wlNow">Use current slip</button>
+<button class="btn dk" id="wlRun">Run 10,000 shuffles</button>
+</div>
+<div id="wi" style="margin-top:12px"></div>
+</div>
+</section>
+<style>
+.wr{display:grid;grid-template-columns:130px minmax(0,1fr) 92px 64px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.wr .rng{position:relative;height:16px;background:var(--soft);border-radius:8px}
+.wr .rng::after{content:"";position:absolute;top:-3px;bottom:-3px;width:2px;left:var(--z);background:var(--ink);opacity:.35}
+.wr .rng i{position:absolute;top:3px;bottom:3px;border-radius:5px;background:color-mix(in srgb,var(--gold) 70%,transparent)}
+.wr .rng b{position:absolute;top:-2px;width:4px;height:20px;border-radius:2px;background:var(--ink)}
+.wr .v{text-align:right;font-family:"JetBrains Mono"}
+.wr .nm span{display:block;font-size:12px;color:var(--mute)}
+@media(max-width:600px){.wr{grid-template-columns:96px minmax(0,1fr) 80px 52px}}
+</style>
+<footer><div class="wrap"><b>Scalping calculator</b> · by SSXDE_Dler · Shows what past or planned slips pay under each split. It can't make picks win; only stake what you can afford to lose.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const SAMPLE=[["Real Sociedad v Torreense · BTTS",1.92,"Won"],["Omonia v Celtic · Over 2.5",1.569,"Won"],["Ararat v NEC · BTTS",1.57,"Won"],["Jagiellonia v Crystal Palace · BTTS",1.58,"Won"],["Anderlecht v Hoffenheim · BTTS",1.41,"Won"],["Milan v Sunderland · BTTS",1.85,"Lost"],["Lech Poznań v Ferencváros · BTTS",1.56,"Won"],["Rennes v Dinamo Zagreb · BTTS",1.49,"Won"],["Lyon v Union SG · BTTS",1.65,"Won"],["Salzburg v Sparta Prague · BTTS",1.42,"Lost"],["Leverkusen v Beşiktaş · Over 2.5",1.344,"Won"],["Benfica v OFI · Over 2.5",1.255,"Won"],["Hapoel Be'er Sheva v Juventus · Over 2.5",1.425,"Won"],["AZ v Sturm Graz · Over 2.5",1.456,"Lost"],["Levski Sofia v Lillestrøm · Under 3.5",1.345,"Lost"],["Marseille v Celta · Under 3.5",1.369,"Won"]];
+const KEY='ssxde-bet-scalp';
+let S={picks:SAMPLE.map(r=>({n:r[0],o:r[1],s:r[2]})),gs:2,stake:10};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.picks))S=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rm=x=>(x<0?'−':x>0?'+':'')+'RM'+Math.abs(x).toFixed(2);
+const rm0=x=>'RM'+x.toFixed(2);
+const ST=['Won','Lost','Pending','Void'];
+
+function split(gs){
+  const P=S.picks.map((p,i)=>({...p,idx:i})).filter(p=>p.o>0),out=[];
+  for(let i=0;i<P.length;i+=gs){
+    const legs=P.slice(i,i+gs);let odds=1,lost=false,pend=false;
+    legs.forEach(l=>{if(l.s==='Lost')lost=true;else if(l.s==='Pending')pend=true;if(l.s!=='Void')odds*=l.o});
+    const st=lost?'Lost':pend?'Pending':'Won',stake=S.stake;
+    const ret=st==='Won'?stake*odds:0;
+    out.push({legs,odds,st,stake,ret,profit:st==='Won'?ret-stake:st==='Lost'?-stake:0,pot:stake*odds,start:i});
+  }
+  const t={staked:0,ret:0,lostAmt:0,won:0,lost:0,pend:0,pendStake:0,pendPot:0};
+  out.forEach(g=>{t.staked+=g.stake;if(g.st==='Won'){t.ret+=g.ret;t.won++}else if(g.st==='Lost'){t.lostAmt+=g.stake;t.lost++}else{t.pend++;t.pendStake+=g.stake;t.pendPot+=g.pot}});
+  t.settled=t.staked-t.pendStake;t.net=t.ret-t.settled;t.roi=t.settled?t.net/t.settled:0;
+  return {groups:out,t};
+}
+
+function picks(){
+  const gs=S.gs;
+  $('picks').innerHTML=S.picks.map((p,i)=>`<div class="pk${i&&i%gs===0?' gap':''}">
+<span class="n">Match ${i+1}</span>
+<input class="o" data-i="${i}" data-k="o" value="${p.o||''}" inputmode="decimal" aria-label="Match ${i+1} odds" placeholder="1.50">
+<div class="chips" role="group" aria-label="Match ${i+1} result">${ST.map(s=>`<button data-i="${i}" data-st="${s}" aria-pressed="${s===p.s}" title="${s}">${s[0]}</button>`).join('')}</div>
+<button class="x" data-del="${i}" aria-label="Remove match ${i+1}">×</button></div>`).join('')||'<p class="small">No picks yet. Add one or paste a list.</p>';
+}
+
+function render(full){
+  const n=S.picks.filter(p=>p.o>0).length;
+  if(S.gs>Math.max(1,n))S.gs=Math.max(1,n);
+  $('gs').innerHTML=Array.from({length:Math.max(1,n)},(_,i)=>i+1).map(k=>`<option value="${k}"${k===S.gs?' selected':''}>${k===1?'1 (singles)':k===n?k+' (full acca)':k}</option>`).join('');
+  if(full)picks();
+  if(document.activeElement!==$('nt'))$('nt').value=S.picks.length;
+  {const c={Won:0,Lost:0,Pending:0,Void:0};S.picks.forEach(p=>c[p.s]++);
+   if(![$('cW'),$('cL')].includes(document.activeElement)){$('cW').value=c.Won;$('cL').value=c.Lost}
+   $('cInfo').textContent=`Now: ${c.Won} won, ${c.Lost} lost${c.Pending?`, ${c.Pending} pending`:''}${c.Void?`, ${c.Void} void`:''}. Set the counts and press the button to place them at random; press again to reshuffle. Any matches left over become Pending.`}
+  save();
+  const {groups,t}=split(S.gs);
+  $('hLbl').textContent=`Net profit · ${groups.length} bet slip${groups.length===1?'':'s'} of ${S.gs}`;
+  $('hNet').textContent=rm(t.net);$('hNet').style.color=t.net<0?'#ff9b8f':t.net>0?'#8fe3b8':'#fff';
+  $('strip').innerHTML=groups.map((g,i)=>`<i style="background:var(--${g.st==='Won'?'won':g.st==='Lost'?'lost':'pend'})" title="Bet slip ${i+1}: ${g.st}">${groups.length<=24?i+1:''}</i>`).join('');
+  $('hs').innerHTML=`<span>staked <b>${rm0(t.staked)}</b></span><span>returned <b>${rm0(t.ret)}</b></span><span>return on stake <b>${(100*t.roi).toFixed(1)}%</b></span>`;
+  $('gt').innerHTML=`<tr><th>#</th><th>Matches</th><th style="text-align:right">Odds</th><th>Result</th><th style="text-align:right">Profit</th></tr>`+groups.map((g,i)=>`<tr><td>${i+1}</td><td class="legs">${g.legs.map(l=>`Match ${l.idx+1} <span class="mono">${l.o}</span>`).join('<br>')}</td><td class="r">${g.legs.length>1?`<span class="mul">${g.legs.map(l=>l.s==='Void'?'(1)':l.o).join(' × ')}</span>= `:''}<b>${g.odds.toFixed(3)}</b></td><td><span class="tag ${g.st}">${g.st}</span></td><td class="r ${g.profit>0?'pos':g.profit<0?'neg':''}">${g.st==='Pending'?'pays '+rm0(g.pot):rm(g.profit)}</td></tr>`).join('');
+  const wonR=groups.filter(g=>g.st==='Won').map(g=>rm0(g.ret).replace('RM',''));
+  $('concl').innerHTML=`<div class="cc"><h3>Conclusion</h3><div class="cl">
+<span>Total staked: ${groups.length} × ${rm0(S.stake)}</span><span>${rm0(t.staked)}</span>
+<span>Returns from ${t.won} winning bet slip${t.won===1?'':'s'}${wonR.length&&wonR.length<=10?': '+wonR.join(' + '):''}</span><span>${rm0(t.ret)}</span>
+<span>Lost on ${t.lost} losing bet slip${t.lost===1?'':'s'}</span><span>${rm0(t.lostAmt)}</span>
+${t.pend?`<span>Still pending: ${t.pend} bet slip${t.pend===1?'':'s'} (${rm0(t.pendStake)} staked, pays ${rm0(t.pendPot)} if all win)</span><span>—</span>`:''}
+<span>All matches multiplied together (full accumulator odds)</span><span>${S.picks.filter(p=>p.o>0&&p.s!=='Void').reduce((a,p)=>a*p.o,1).toFixed(3)}</span>
+<span>Max return if every match wins</span><span>${rm0(groups.reduce((a,g)=>a+g.pot,0))}</span>
+<span class="tot">Net profit: ${rm0(t.ret)} − ${rm0(t.settled)}</span><span class="tot ${t.net>0?'pos':t.net<0?'neg':''}">${rm(t.net)}</span>
+<span>Return on stake: ${t.net.toFixed(2)} ÷ ${t.settled.toFixed(2)}</span><span>${(100*t.roi).toFixed(1)}%</span>
+</div></div>`;
+  // comparison
+  const rows=[];for(let k=1;k<=Math.max(1,n);k++){const r=split(k);rows.push({k,...r.t,g:r.groups.length})}
+  const mx=Math.max(1,...rows.map(r=>Math.abs(r.net)));
+  const bestNet=Math.max(...rows.map(r=>r.net)),bestRoi=Math.max(...rows.map(r=>r.roi));
+  $('cmp').innerHTML=rows.map(r=>{const w=50*Math.abs(r.net)/mx;return`<div class="cr${r.k===S.gs?' on':''}" data-k="${r.k}" role="button" tabindex="0">
+<div class="nm"><b>${r.k===1?'Singles':r.k===n&&n>1?'Full accumulator':r.k===2?'Doubles':r.k===3?'Trebles':'Slips of '+r.k}${r.net===bestNet&&r.net>0?'<span class="best">most profit</span>':''}${r.roi===bestRoi&&r.roi>0&&r.net!==bestNet?'<span class="best">best return</span>':''}</b><span>${r.g} × ${rm0(S.stake)} = ${rm0(r.staked)} · ${r.won} won</span></div>
+<div class="track"><i style="${r.net>=0?`left:50%;width:${w}%;background:var(--won)`:`right:50%;width:${w}%;background:var(--lost)`}"></i></div>
+<div class="v ${r.net>0?'pos':r.net<0?'neg':''}">${rm(r.net)}</div><div class="v roi">${(100*r.roi).toFixed(0)}%</div></div>`}).join('');
+  window.__txt=`${groups.length} bet slips of ${S.gs} at ${rm0(S.stake)}: staked ${rm0(t.staked)}, returned ${rm0(t.ret)}, net ${rm(t.net)} (${(100*t.roi).toFixed(1)}%)\n`+groups.map((g,i)=>`Slip ${i+1} ${g.odds.toFixed(3)} ${g.st} ${g.st==='Pending'?'':rm(g.profit)}`).join('\n');
+}
+
+$('picks').addEventListener('input',e=>{const i=+e.target.dataset.i,k=e.target.dataset.k;if(isNaN(i))return;
+  if(k==='o')S.picks[i].o=parseFloat(e.target.value)||0;else if(k==='n')S.picks[i].n=e.target.value;else{S.picks[i].s=e.target.value;e.target.className=e.target.value}
+  render(false)});
+$('picks').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){S.picks.splice(+d,1);render(true);return}
+  const st=e.target.dataset.st;if(st){const i=+e.target.dataset.i;S.picks[i].s=st;e.target.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===st));render(false)}});
+$('gs').onchange=e=>{S.gs=+e.target.value;render(true)};
+$('stake').value=S.stake;$('stake').oninput=e=>{S.stake=parseFloat(e.target.value)||0;render(false)};
+$('add').onclick=()=>{S.picks.push({o:1.5,s:'Pending'});render(true);const ins=document.querySelectorAll('#picks input.o');ins[ins.length-1]?.focus()};
+$('nt').oninput=e=>{const v=Math.min(60,Math.max(0,parseInt(e.target.value)||0));if(!e.target.value)return;while(S.picks.length<v)S.picks.push({o:1.5,s:'Pending'});S.picks.length=v;render(true)};
+$('rnd').onclick=()=>{
+  const num=(id,d)=>{const v=parseFloat($(id).value);return isFinite(v)?v:d};
+  let a=Math.max(1.01,num('rMin',1.26)),b=Math.max(1.02,num('rMax',1.92));if(b<a)[a,b]=[b,a];if(b-a<.02)b=a+.02;
+  let m=Math.min(b-.01,Math.max(a+.01,num('rAvg',1.51)));
+  $('rMin').value=a.toFixed(2);$('rMax').value=b.toFixed(2);$('rAvg').value=m.toFixed(2);S.rMin=a;S.rMax=b;S.rAvg=m;S.rv=2;
+  const kexp=(b-a)/(m-a)-1;                 // x=a+(b-a)u^k has mean m; k>1 leans toward the low end
+  const live=S.picks.filter(p=>p.s!=='Void');let xs=live.map(()=>a+(b-a)*Math.random()**kexp);
+  for(let r=0;r<6&&xs.length;r++){const d=m-xs.reduce((x,y)=>x+y,0)/xs.length;xs=xs.map(x=>Math.min(b,Math.max(a,x+d)))}
+  live.forEach((p,i)=>p.o=Math.round(xs[i]*100)/100);render(true)};
+if(S.rv===2){$('rMin').value=S.rMin.toFixed(2);$('rMax').value=S.rMax.toFixed(2);$('rAvg').value=S.rAvg.toFixed(2)}
+function applyWL(){
+  const idx=S.picks.map((p,i)=>i).filter(i=>S.picks[i].s!=='Void'),n=idx.length;
+  let w=Math.max(0,parseInt($('cW').value)||0),l=Math.max(0,parseInt($('cL').value)||0);
+  if(w+l>n){if(document.activeElement===$('cL'))w=n-l;else l=n-w;w=Math.max(0,w);l=Math.max(0,l)}
+  $('cW').value=w;$('cL').value=l;
+  for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+  idx.forEach((k,j)=>S.picks[k].s=j<w?'Won':j<w+l?'Lost':'Pending');
+  render(true);
+}
+$('cApply').onclick=applyWL;
+$('allW').onclick=()=>{S.picks.forEach(p=>{if(p.s!=='Void')p.s='Won'});render(true)};
+$('allP').onclick=()=>{S.picks.forEach(p=>{if(p.s!=='Void')p.s='Pending'});render(true)};
+$('clear').onclick=()=>{S.picks=[];render(true)};
+$('sample').onclick=()=>{S.picks=SAMPLE.map(r=>({n:r[0],o:r[1],s:r[2]}));S.gs=2;render(true)};
+$('pasteBtn').onclick=()=>{const b=$('pasteBox');b.hidden=!b.hidden;$('pasteBtn').setAttribute('aria-expanded',!b.hidden)};
+$('pasteGo').onclick=()=>{
+  const map={w:'Won',won:'Won',l:'Lost',lost:'Lost',p:'Pending',pending:'Pending',v:'Void',void:'Void'};
+  const rows=$('paste').value.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const parts=l.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);
+    let o=0,s='Pending',name=[];parts.forEach(x=>{const f=parseFloat(x);if(!o&&/^\d+(\.\d+)?$/.test(x)&&f>1)o=f;else if(map[x.toLowerCase()])s=map[x.toLowerCase()];else name.push(x)});
+    return {n:name.join(', '),o,s}}).filter(r=>r.o>0);
+  if(rows.length){S.picks=rows;$('pasteBox').hidden=true;render(true)}};
+$('cmp').addEventListener('click',e=>{const r=e.target.closest('.cr');if(r){S.gs=+r.dataset.k;render(true);scrollTo({top:0,behavior:'smooth'})}});
+$('cmp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('cr'))e.target.click()});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(window.__txt);$('copied').textContent=' Copied.'}catch(e){$('copied').textContent=' Copy is blocked here.'}};
+function whatIf(){
+  const P=S.picks.filter(p=>p.o>0&&p.s!=='Void'),n=P.length;
+  let L=Math.round(parseFloat($('wl').value));if(!(L>=0))L=S.picks.filter(p=>p.s==='Lost').length;L=Math.min(L,n);$('wl').value=L;
+  if(!n){$('wi').innerHTML='<p class="small">Add some picks first.</p>';return}
+  let seed=12345;const R=()=>{seed=seed*1664525+1013904223>>>0;return seed/4294967296};
+  const odds=P.map(p=>p.o),T=10000,rows=[];
+  for(let k=1;k<=n;k++){
+    let sum=0,mn=Infinity,mxv=-Infinity,prof=0;const st=Math.ceil(n/k)*S.stake;
+    for(let t=0;t<T;t++){
+      const lose=new Uint8Array(n);let c=0;while(c<L){const j=Math.floor(R()*n);if(!lose[j]){lose[j]=1;c++}}
+      let net=0;for(let i=0;i<n;i+=k){let o=1,lost=false;for(let j=i;j<Math.min(n,i+k);j++){if(lose[j]){lost=true;break}o*=odds[j]}net+=lost?-S.stake:S.stake*o-S.stake}
+      sum+=net;if(net<mn)mn=net;if(net>mxv)mxv=net;if(net>0)prof++;
+    }
+    rows.push({k,avg:sum/T,mn,mx:mxv,p:prof/T,st});
+  }
+  const M=Math.max(1,...rows.map(r=>Math.abs(r.avg)));
+  const best=Math.max(...rows.map(r=>r.avg));
+  $('wi').innerHTML=`<p class="small" style="margin:0 0 4px">${n-L} win, ${L} lose · bar is the average result, right of centre is profit.</p>`+rows.map(r=>`<div class="wr"><div class="nm"><b>${r.k===1?'Singles':r.k===n&&n>1?'Full acca':r.k===2?'Doubles':r.k===3?'Trebles':'Slips of '+r.k}</b><span>stake ${rm0(r.st)} · worst ${rm(r.mn)} · best ${rm(r.mx)}${r.avg===best&&r.avg>0?' · best average':''}</span></div>
+<div class="track"><i style="${r.avg>=0?`left:50%;width:${50*r.avg/M}%;background:var(--won)`:`right:50%;width:${50*-r.avg/M}%;background:var(--lost)`}"></i></div>
+<div class="v ${r.avg>0?'pos':r.avg<0?'neg':''}">${rm(r.avg)}</div><div class="v">${Math.round(100*r.p)}%</div></div>`).join('')+
+`<p class="small" style="margin:8px 0 0">Columns: average net profit, then chance of finishing in profit.</p>`;
+}
+$('wlRun').onclick=whatIf;
+$('wlNow').onclick=()=>{$('wl').value=S.picks.filter(p=>p.s==='Lost').length;whatIf()};
+render(true);
+$('wl').value=S.picks.filter(p=>p.s==='Lost').length;whatIf();
+}
+</script>
+</body>
+</html>

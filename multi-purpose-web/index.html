@@ -48,6 +48,14 @@ footer{max-width:1240px;margin:auto;padding:10px max(5vw,16px) 40px;color:var(--
 </style>
 <main class="wall" id="wall"></main>
 <footer>Saved data: Study Notes, Timetable, Assignments, Exams, Attendance, Study Log, Notes, Checklist, Shopping List, Expenses, Group Expenses, Flashcards, Habits, Car Log and Dates save to your Claude account (private to you). The other tools remember your last inputs in this browser.</footer>
+<style>
+.ball{display:block;width:30px;height:30px;margin:0 auto 26px;opacity:.22;color:#000;transition:opacity .2s}
+.ball:hover,.ball:focus-visible{opacity:.6}
+:root[data-theme=dark] .ball{color:#000;filter:drop-shadow(0 0 1px rgba(255,255,255,.35))}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ball{filter:drop-shadow(0 0 1px rgba(255,255,255,.35))}}
+.ball svg{width:100%;height:100%}
+</style>
+<a class="ball" href="#scalping" aria-label="Open hidden tool" title=""><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="currentColor" fill-opacity=".9"/><path d="M16 9.5l5.2 3.8-2 6.1h-6.4l-2-6.1z" fill="#fff" fill-opacity=".85"/><path d="M16 9.5V3.5M21.2 13.3l5.6-2M19.2 19.4l3.6 4.8M12.8 19.4l-3.6 4.8M10.8 13.3l-5.6-2" stroke="#fff" stroke-opacity=".6" stroke-width="1.3" fill="none"/></svg></a>
 </div>
 
 <style>
@@ -173,6 +181,7 @@ const TOOLS=[
  ['password-generator','Password Generator','Pa','Strong random passwords and a strength checker','Tools','#3a7d44','#fff'],
  ['colour-lab','Colour Lab','Co','Colour codes, palettes and contrast checker','Tools','#d6336c','#fff']
 ].map(([id,n,m,d,g,c,fg])=>({id,n,m,d,g,c,fg}));
+const HIDDEN=[{id:'scalping',n:'Scalping calculator',c:'#d9a521',fg:'#111'}];
 const $=id=>document.getElementById(id);
 const tile=t=>`<a class=tile href="#${t.id}" data-q="${(t.n+' '+t.d).toLowerCase()}" style="--c:${t.c};--fg:${t.fg}"><div><span class=mono>${t.m}</span><b>${t.n}</b><span>${t.d}</span></div></a>`;
 const GROUPS=['Students','Games','Fun & play','Money','Everyday','Health','Time','Tools'];
@@ -184,10 +193,10 @@ function wall(){const rec=(()=>{try{return JSON.parse(localStorage.getItem('mpw_
 wall();
 $('tabs').innerHTML=TOOLS.map(t=>`<a href="#${t.id}" data-id="${t.id}" style="--c:${t.c};--fg:${t.fg}"><i></i>${t.n}</a>`).join('');
 const frames={};
-function route(){const id=location.hash.slice(1),t=TOOLS.find(x=>x.id===id);
+function route(){const id=location.hash.slice(1),t=TOOLS.find(x=>x.id===id)||HIDDEN.find(x=>x.id===id);
  if(!t){$('view').hidden=true;$('home').hidden=false;wall();document.title='MULTI-PURPOSE Web';return}
  $('home').hidden=true;$('view').hidden=false;document.title=t.n+' · MULTI-PURPOSE Web';
- try{const r=(JSON.parse(localStorage.getItem('mpw_recent'))||[]).filter(x=>x!==id);r.unshift(id);localStorage.setItem('mpw_recent',JSON.stringify(r.slice(0,4)))}catch(e){}
+ if(TOOLS.some(x=>x.id===id))try{const r=(JSON.parse(localStorage.getItem('mpw_recent'))||[]).filter(x=>x!==id);r.unshift(id);localStorage.setItem('mpw_recent',JSON.stringify(r.slice(0,4)))}catch(e){}
  if(!frames[id]){const f=document.createElement('iframe');f.src='apps/'+id+'.html';f.title=t.n;f.allow='clipboard-write; fullscreen';
   f.addEventListener('load',()=>{$('load').hidden=true});$('load').hidden=false;$('frames').appendChild(f);frames[id]=f}
  Object.entries(frames).forEach(([k,f])=>f.hidden=k!==id);if(frames[id].contentDocument&&frames[id].contentDocument.readyState==='complete')$('load').hidden=true;
